@@ -1,4 +1,6 @@
-# try libinsights query
+# libinsights query that can query any libinsights dataset
+# for which we have set up an API configuration and added the information
+# to the config.ini file
 
 import configparser
 import requests

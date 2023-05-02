@@ -1,4 +1,6 @@
-# create POST request to the API using this example
+# queries the API for the booking forms and brings back the questions
+# this would be good to incorporate into the events script if we ever
+# get booking form information added to the API
 """
 {
     "client_id": 92,
@@ -70,6 +72,7 @@ parsed_response = response.json()
 with open('data/events.json', 'w') as f:
     json.dump(parsed_response, f)
 
+# need to rewrite this part based on simpler examples
 # save parsed response to two dataframes,
 # one for each id
 for booking_form in parsed_response:
