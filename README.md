@@ -23,7 +23,9 @@ reporting
   |
   config.ini (not synced, contains secrets for api calls)
   |
-  ---------- scripts
+  ---------- python
+  |
+  ---------- R
   |
   ---------- data (not synced, contains manual data)
   |
