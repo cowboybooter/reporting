@@ -7,7 +7,7 @@ I built this because I wanted to experiment with using Springshare APIs and beca
 ### Data Issues
 - We collect manual information on drop-in consultations, and need a process for aggregating that data. Where is that?
 - What have we done with the legacy pre-pandemic data that was in spreadsheets? Is there a way to standardize that and keep it somewhere?
-- If we delete users (such as students) from LibCal, their appointment history is deleted (this is not true of reporting on LibInsight). Should we be uploading them to a consultations form in LibInsight? If so, should we normalize to one of the existing forms, or can we create our own/add it to our existing?
+- If we delete users (such as student peer consultants who have graduated) from LibCal, their appointment history is deleted (this is not true of reporting on LibInsight). Should we be uploading them to a consultations form in LibInsight? If so, should we normalize to one of the existing forms, or can we create our own/add it to our existing?
 
 ### Technology stack questions
 - Springshare doesn't expose Booking Form responses in its API, which means we can't report complete workshop data from the API. However, I think we can access all our other needs for data reporting out of Springshare from our API.
@@ -17,7 +17,7 @@ I built this because I wanted to experiment with using Springshare APIs and beca
 
 ## Repository structure
 
-To run run files in this repository you'll need the `config.ini` file with the secrets, plus 2 folders that don't sync with this repository because they contain proprietary data: data/ and results/. `results/` can be empty as it will be where results data is stored. `data/` should have at least one file in it containing academic calendar dates, and more to be added later.
+To run run files in this repository you'll need the `config.ini` file with our secrets, plus 2 folders that don't sync with this repository because they contain personally identifiable information about patrons: data/ and results/. `results/` can be empty as it will be where results data is stored. `data/` should have at least one file in it containing academic calendar dates, and more to be added later. Contact Gabriele for those files.
 ```
 reporting
   |
