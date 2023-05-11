@@ -1,11 +1,8 @@
 """
-The error message indicates that df['answers'] is NaN. 
-If this is the case, then calling pd.json_normalize on this 
-column would return an error. To address this, you can 
-check if df['answers'] is NaN before calling pd.json_normalize. 
-If df['answers'] is NaN, then you can simply drop the column. 
-Here's a modified version of your code that checks if 
-df['answers'] is NaN before calling pd.json_normalize:
+Code queries all appointment bookings made by Data Services folks, 
+not counting Kathy Stroud. Right now we compile that list manually;
+unclear if it would be possible to create a dynamic list, given that we 
+need to query older users who are not longer "in" Data Services
 """
 
 import configparser
@@ -186,4 +183,12 @@ def query_appointments(user_ids, year):
 
     return df_fixed
 
+More notes on the df['answers'] issue:
+The error message indicates that df['answers'] is NaN. 
+If this is the case, then calling pd.json_normalize on this 
+column would return an error. To address this, you can 
+check if df['answers'] is NaN before calling pd.json_normalize. 
+If df['answers'] is NaN, then you can simply drop the column. 
+Here's a modified version of your code that checks if 
+df['answers'] is NaN before calling pd.json_normalize:
 """
