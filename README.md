@@ -27,11 +27,11 @@ reporting
   |
   ---------- R
   |
-  ---------- data (not synced, contains manual data that will be useful in analysis, but isn't yet being used by the code)
+  ---------- data (only empty folder synced; to hold manual data that will be useful in analysis, but isn't yet being used by the code)
   |
   ---------- tests (never done tests before; just exploring)
   |
-  ---------- results (not synced because contains confidential data; need to create this folder)
+  ---------- results (only empty folder synced; for holding confidential data outputs of queries)
   ```
 ## About the APIs
 
