@@ -4,9 +4,11 @@ config.ini
 
 # ignore all the files in the results folder but keep the folder itself
 results/*
+!results/.gitkeep
 
 # ignore all files in the data folder but keep the folder itself
 data/*
+!data/.gitkeep
 
 # ignore mac files
 *.DS_Store
