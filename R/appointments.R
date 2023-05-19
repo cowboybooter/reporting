@@ -13,7 +13,11 @@ client <- oauth_client(
   name = "libcal-oauth-test"
 )
 
-request(libcal_url) %>% 
-  req_oauth_auth_code(client, auth_url = access_url) %>% 
-  req_perform() %>% 
+request(libcal_url) |>  
+  req_oauth_auth_code(client, auth_url = access_url) |> 
+  req_perform() |> 
   resp_body_json()
+
+
+
+
