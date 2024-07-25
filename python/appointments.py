@@ -5,6 +5,15 @@ unclear if it would be possible to create a dynamic list, given that we
 need to query older users who are not longer "in" Data Services
 """
 
+# TODO(emwin) Update Q columns with corresponding questions from appointment forms
+
+"""
+11454
+Data Services Booking Form (DATED)
+13623
+Data Services Workshops 2
+"""
+
 import configparser
 import requests
 import pandas as pd
@@ -91,7 +100,7 @@ def query_appointments(user_ids, year):
             print(f"No data found for user id {user_id} in year {year}")
         #all_data.append(parsed_response)
   
-        time.sleep(1)  # add a delay of 1 second to avoid hitting API rate limit
+        time.sleep(2)  # add a delay of 1 second to avoid hitting API rate limit
 
   
     # check if all_data is empty
@@ -122,8 +131,11 @@ def query_appointments(user_ids, year):
     return df_fixed
 
 # Call function that uses access token for every year since 2019 and multiple user_ids
-user_ids = json.loads(config['Appointments']['stats_consulting_user_ids'])
-years = [2019, 2020, 2021, 2022, 2023]
+staff_ids = dict(config['Staff'])
+student_ids = dict(config['Students'])
+# Use only keys for now, config can also be used to add names back in as needed
+user_ids = list(staff_ids.keys()) + list(student_ids.keys())
+years = [2021, 2022, 2023, 2024]
 final_df = pd.DataFrame()  # initialize an empty DataFrame to store the results
 df_fixed = pd.DataFrame()  # initialize an empty DataFrame to store the results
 
@@ -134,61 +146,9 @@ for year in years:
         final_df = pd.concat([final_df, df_fixed], ignore_index=True)
 
 # save final dataframe to csv file
-timestamp = time.strftime('%Y%m%d-%H%M%S')
+timestamp = time.strftime('%Y%m%d')
 if len(years)==1:
     filename = f'results/appts_{years[0]}_{timestamp}.csv'
 else:
     filename = f'results/appts_all_{years[0]}-{years[len(years)-1]}_{timestamp}.csv'
 final_df.to_csv(filename, index=False)
-
-"""
-chatgpt3 recommends using the following code to check if df['answers'] 
-is NaN, slightly different from what I have above:
-def query_appointments(user_ids, year):
-    all_data = []
-    for user_id in user_ids:
-        # Make API request for user's appointments
-        response = requests.get(API_ENDPOINT, params={
-            "user_id": user_id,
-            "year": year
-        })
-        if response.status_code != 200:
-            print(f"Failed to get appointments for user {user_id} in year {year}")
-            continue
-
-        parsed_response = response.json()
-        if parsed_response and isinstance(parsed_response, list):
-            all_data.extend(parsed_response)
-
-    # Convert all_data list to DataFrame
-    if all_data:
-        df = pd.DataFrame(all_data)
-    else:
-        df = pd.DataFrame()
-
-    # Replace empty lists in "answers" column with None
-    df.loc[df['answers'].apply(len) == 0, 'answers'] = None
-
-    # Normalize nested "answers" column
-    if not df.empty:
-        df_fixed = df.join(pd.json_normalize(df['answers'])).drop('answers', axis='columns')
-        df_fixed = df_fixed.dropna()  # drop any rows that contain None values
-    else:
-        df_fixed = pd.DataFrame()
-
-    # Save dataframe to csv file
-    timestamp = time.strftime('%Y%m%d-%H%M%S')
-    filename = f"appointments_{year}_{timestamp}.csv"
-    df_fixed.to_csv(filename, index=False)
-
-    return df_fixed
-
-More notes on the df['answers'] issue:
-The error message indicates that df['answers'] is NaN. 
-If this is the case, then calling pd.json_normalize on this 
-column would return an error. To address this, you can 
-check if df['answers'] is NaN before calling pd.json_normalize. 
-If df['answers'] is NaN, then you can simply drop the column. 
-Here's a modified version of your code that checks if 
-df['answers'] is NaN before calling pd.json_normalize:
-"""

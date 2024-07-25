@@ -1,6 +1,8 @@
 # queries the API for the booking forms and brings back the questions
 # this would be good to incorporate into the events script if we ever
 # get booking form information added to the API
+
+# TODO(emwin): Rewrite to query the booking form API to get accurate attendance records
 """
 {
     "client_id": 92,
