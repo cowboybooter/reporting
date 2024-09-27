@@ -61,7 +61,7 @@ def query_appointments(user_ids, year):
         "Authorization": f"Bearer {query_appointments.access_token}"
     }
     # set parameters
-    url = config['Appointments']['bookings_url']
+    url = config['Appointments']['appointments_url']
     limit = 500
     date = f"{year}-01-01"  # set the date to the beginning of the year
     # check for leap year to avoid duplication
@@ -135,7 +135,7 @@ staff_ids = dict(config['Staff'])
 student_ids = dict(config['Students'])
 # Use only keys for now, config can also be used to add names back in as needed
 user_ids = list(staff_ids.keys()) + list(student_ids.keys())
-years = [2021, 2022, 2023, 2024]
+years = [2023, 2024]
 final_df = pd.DataFrame()  # initialize an empty DataFrame to store the results
 df_fixed = pd.DataFrame()  # initialize an empty DataFrame to store the results
 
