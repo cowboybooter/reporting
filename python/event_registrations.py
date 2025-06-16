@@ -165,7 +165,7 @@ def query_event_registrations(event_ids):
 
 # Call function that uses access token for every year since 2019 and multiple user_ids
 #_ids = json.loads(config['Appointments']['stats_consulting_user_ids'])
-years = [2023, 2024]
+years = [2023, 2024, 2025]
 cal_id = config['Events']['ds_cal_id'] 
 final_df = pd.DataFrame()  # initialize an empty DataFrame to store the results
 df = pd.DataFrame()  # initialize an empty DataFrame to store the results

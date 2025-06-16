@@ -13,7 +13,7 @@ import calendar
 
 # Read the config file
 config = configparser.ConfigParser()
-config.read('../config.ini')
+config.read('config.ini')
 
 # Set URL, client ID, client secret, grant type
 access_url = config['Access Token']['url_access']
@@ -117,7 +117,34 @@ def query_appointments(user_ids, year):
 
     print(f'API call successful for {year}.')
     
+
     return df_fixed
+
+
+@refresh_access_token
+def query_appointment_questions(question_ids):
+    question_mappings = {}
+    headers = {
+        "Authorization": f"Bearer {query_appointments.access_token}"
+    }
+    # set parameters
+    for question_id in question_ids:
+        url = config['Appointments']['questions_url'] + question_id
+        params = {
+            'id': question_id
+        }
+        parsed_response = requests.get(url, headers=headers, params=params).json()
+        for r in parsed_response:
+            # TODO(cowboybooter): Add options column for questions with radio button options
+            question_metadata = {}
+            question_metadata['label'] = r['label']
+            if 'options' in r:
+                question_metadata['options'] = r['options']
+            question_mappings[question_id] = question_metadata
+        time.sleep(2)
+
+    print(f"API call successful for {len(question_mappings)} questions.")
+    return question_mappings  
 
 # Call function that uses access token for every year
 staff_ids = dict(config['Staff'])
@@ -128,17 +155,24 @@ user_ids = list(staff_ids.keys()) + list(student_ids.keys())
 years = [2023, 2024, 2025]
 full_results = pd.DataFrame()  # initialize an empty DataFrame to store the results
 
+# Concatenate results for each year together
 for year in years:
     year_results = query_appointments(user_ids, year)
     if year_results is not None and not year_results.empty:
         full_results = pd.concat([full_results, year_results], ignore_index=True)
 
+# Get question mappings for all questions in the results
+question_ids = full_results.columns[full_results.columns.str.startswith('q')]
+question_ids = question_ids.str.lstrip('q')
+question_mappings = query_appointment_questions(question_ids)
+print(f"Question mappings: {question_mappings}")
+
 # Save final dataframe to csv file
 timestamp = time.strftime('%Y%m%d')
 if len(years)==1:
-    filename = f'../results/appts_{years[0]}_{timestamp}.csv'
+    filename = f'results/appts_{years[0]}_{timestamp}.csv'
 else:
-    filename = f'../results/appts_all_{years[0]}-{years[len(years)-1]}_{timestamp}.csv'
+    filename = f'results/appts_all_{years[0]}-{years[len(years)-1]}_{timestamp}.csv'
 
 # Join employee names back into results
 staff_ids.update(student_ids)
