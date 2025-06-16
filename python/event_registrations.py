@@ -46,6 +46,7 @@ def refresh_access_token(func):
     response = requests.post(access_url, data=payload)
     wrapper.access_token = response.json()['access_token']  # initialize access token
     wrapper.scope = response.json()['scope']
+    print(wrapper.access_token, wrapper.last_update, wrapper.scope)
     return wrapper
 
 # Define function that uses access token
@@ -158,13 +159,13 @@ def query_event_registrations(event_ids):
             for x in row['registrants']
             ])
 
-    time.sleep(1)  # add a delay of 1 second to avoid hitting API rate limit
+    time.sleep(2)  # add a delay of 1 second to avoid hitting API rate limit
     
     return event_registrations
 
 # Call function that uses access token for every year since 2019 and multiple user_ids
 #_ids = json.loads(config['Appointments']['stats_consulting_user_ids'])
-years = [2019, 2020, 2021, 2022, 2023]
+years = [2023, 2024]
 cal_id = config['Events']['ds_cal_id'] 
 final_df = pd.DataFrame()  # initialize an empty DataFrame to store the results
 df = pd.DataFrame()  # initialize an empty DataFrame to store the results
@@ -172,11 +173,10 @@ df = pd.DataFrame()  # initialize an empty DataFrame to store the results
 for year in years:
     df = query_events(cal_id, year)
     if df is not None and not df.empty:
-        # final_df = final_df.append(df_fixed, ignore_index=True)
         final_df = pd.concat([final_df, df], ignore_index=True)
 
 # save final_df dataframe to csv file
-timestamp = time.strftime('%Y%m%d-%H%M%S')
+timestamp = time.strftime('%Y%m%d')
 if len(years)==1:
     filename = f"results/events_{years[0]}_{timestamp}.csv"
 else:
@@ -194,7 +194,7 @@ event_registrations = query_event_registrations(event_ids)
 
 if event_registrations is not None and not event_registrations.empty:
     # save event_registrations dataframe to csv file
-    timestamp = time.strftime('%Y%m%d-%H%M%S')
+    timestamp = time.strftime('%Y%m%d')
     filename = f"results/event_registrations_{timestamp}.csv"
     event_registrations.to_csv(filename, index=False)
 else:
