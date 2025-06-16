@@ -1,19 +1,9 @@
 """
-Code queries all appointment bookings made by Data Services folks, 
-not counting Kathy Stroud. Right now we compile that list manually;
-unclear if it would be possible to create a dynamic list, given that we 
+Code queries all appointment bookings made by Data Services folks.
+Right now we compile that list manually; unclear if it would be possible to 
+create a dynamic list, given that we 
 need to query older users who are not longer "in" Data Services
 """
-
-# TODO(emwin) Update Q columns with corresponding questions from appointment forms
-
-"""
-11454
-Data Services Booking Form (DATED)
-13623
-Data Services Workshops 2
-"""
-
 import configparser
 import requests
 import pandas as pd
@@ -23,7 +13,7 @@ import calendar
 
 # Read the config file
 config = configparser.ConfigParser()
-config.read('config.ini')
+config.read('../config.ini')
 
 # Set URL, client ID, client secret, grant type
 access_url = config['Access Token']['url_access']
@@ -66,9 +56,9 @@ def query_appointments(user_ids, year):
     date = f"{year}-01-01"  # set the date to the beginning of the year
     # check for leap year to avoid duplication
     if calendar.isleap(year) == True:
-        days = 365
+        days = 366
     else:
-        days = 364
+        days = 365
 
     all_data = []
    
@@ -87,12 +77,11 @@ def query_appointments(user_ids, year):
 
         # raise errors if the API call was not successful, return status code from json
         if response.status_code != 200:
+            print(response.status_code)
+            print(response.json())
+            print(response.text)
             print(f"Failed to get appointments for user {user_id} in year {year}. Failed with status code {response.status_code}")
             continue
-            #raise Exception(f'API call failed with status code {response.status_code}')
-            #print(response.status_code)
-            #print(response.json())
-            #print(response.text)
       
         if bool(parsed_response):
             all_data.append(parsed_response)
@@ -130,25 +119,29 @@ def query_appointments(user_ids, year):
     
     return df_fixed
 
-# Call function that uses access token for every year since 2019 and multiple user_ids
+# Call function that uses access token for every year
 staff_ids = dict(config['Staff'])
 student_ids = dict(config['Students'])
-# Use only keys for now, config can also be used to add names back in as needed
+
+# Query both staff and student consultations
 user_ids = list(staff_ids.keys()) + list(student_ids.keys())
-years = [2023, 2024]
-final_df = pd.DataFrame()  # initialize an empty DataFrame to store the results
-df_fixed = pd.DataFrame()  # initialize an empty DataFrame to store the results
+years = [2023, 2024, 2025]
+full_results = pd.DataFrame()  # initialize an empty DataFrame to store the results
 
 for year in years:
-    df_fixed = query_appointments(user_ids, year)
-    if df_fixed is not None and not df_fixed.empty:
-        # final_df = final_df.append(df_fixed, ignore_index=True)
-        final_df = pd.concat([final_df, df_fixed], ignore_index=True)
+    year_results = query_appointments(user_ids, year)
+    if year_results is not None and not year_results.empty:
+        full_results = pd.concat([full_results, year_results], ignore_index=True)
 
-# save final dataframe to csv file
+# Save final dataframe to csv file
 timestamp = time.strftime('%Y%m%d')
 if len(years)==1:
-    filename = f'results/appts_{years[0]}_{timestamp}.csv'
+    filename = f'../results/appts_{years[0]}_{timestamp}.csv'
 else:
-    filename = f'results/appts_all_{years[0]}-{years[len(years)-1]}_{timestamp}.csv'
-final_df.to_csv(filename, index=False)
+    filename = f'../results/appts_all_{years[0]}-{years[len(years)-1]}_{timestamp}.csv'
+
+# Join employee names back into results
+staff_ids.update(student_ids)
+full_results['userId'] = full_results['userId'].astype(str)  # ensure userId is string for mapping
+full_results['consultantName'] = full_results['userId'].map(staff_ids)
+full_results.to_csv(filename, index=False)
