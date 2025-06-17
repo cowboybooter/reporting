@@ -10,6 +10,7 @@ import pandas as pd
 import time
 import json
 import calendar
+from utilities import question_mapping_to_column_name
 
 # Read the config file
 config = configparser.ConfigParser()
@@ -166,6 +167,9 @@ question_ids = full_results.columns[full_results.columns.str.startswith('q')]
 question_ids = question_ids.str.lstrip('q')
 question_mappings = query_appointment_questions(question_ids)
 print(f"Question mappings: {question_mappings}")
+column_mappings = question_mapping_to_column_name(question_mappings)
+print(f"column name mappings: {column_mappings}")
+full_results = full_results.rename(columns=column_mappings)
 
 # Save final dataframe to csv file
 timestamp = time.strftime('%Y%m%d')

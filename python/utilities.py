@@ -22,3 +22,28 @@ def get_token(config):
     # Access tokens always expire in 3600 seconds (1 hour)
     access_token = response.json()['access_token']
     return access_token
+
+def question_mapping_to_column_name(question_mapping):
+    """
+    Args: question mapping: dict of question ids and dict of labels, options
+    returns a dict compatable with pandas' .rename(columns = {old : new})
+    """
+
+    
+    result = {}
+    column_name = ""
+    for key in question_mapping.keys():
+        logic_table = {
+            ("Are you" in question_mapping[key]['label']) : "universityAffiliation",
+            ("UO ID" in question_mapping[key]["label"]) : "consulteeID",
+            ("descri" in question_mapping[key]["label"]) : "description",
+            (question_mapping[key]["label"] == "Would you like to meet in person or via Zoom?") : "inPerson",
+            (question_mapping[key]["label"] == "Department, course number or lab") : "courseOrDept",
+            ("announcements" in question_mapping[key]["label"]) : "subsribed",
+        }
+        column_name = logic_table[True]
+        print(f"key: {key}, label: {question_mapping[key]} and column name: {column_name}")
+        result["q"+key] = column_name
+        
+
+    return result
