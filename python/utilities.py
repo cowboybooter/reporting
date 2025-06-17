@@ -32,18 +32,19 @@ def question_mapping_to_column_name(question_mapping):
     
     result = {}
     column_name = ""
-    for key in question_mapping.keys():
-        logic_table = {
-            ("Are you" in question_mapping[key]['label']) : "universityAffiliation",
-            ("UO ID" in question_mapping[key]["label"]) : "consulteeID",
-            ("descri" in question_mapping[key]["label"]) : "description",
-            (question_mapping[key]["label"] == "Would you like to meet in person or via Zoom?") : "inPerson",
-            (question_mapping[key]["label"] == "Department, course number or lab") : "courseOrDept",
-            ("announcements" in question_mapping[key]["label"]) : "subsribed",
-        }
-        column_name = logic_table[True]
-        print(f"key: {key}, label: {question_mapping[key]} and column name: {column_name}")
-        result["q"+key] = column_name
-        
-
-    return result
+    try:
+        for key in question_mapping.keys():
+            logic_table = {
+                ("Are you" in question_mapping[key]['label']) : "universityAffiliation",
+                ("UO ID" in question_mapping[key]["label"]) : "consulteeID",
+                ("descri" in question_mapping[key]["label"]) : "description",
+                (question_mapping[key]["label"] == "Would you like to meet in person or via Zoom?") : "inPerson",
+                (question_mapping[key]["label"] == "Department, course number or lab") : "courseOrDept",
+                ("announcements" in question_mapping[key]["label"]) : "subsribed",
+             }
+            column_name = logic_table[True]
+            print(f"key: {key}, label: {question_mapping[key]} and column name: {column_name}")
+            result["q"+key] = column_name
+        return result
+    except: 
+        AttributeError("One of the labels is not compatiable with current logic tables")
