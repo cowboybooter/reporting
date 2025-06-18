@@ -7,6 +7,7 @@ need to query older users who are not longer "in" Data Services
 import configparser
 import requests
 import pandas as pd
+import numpy as np
 import time
 import json
 import calendar
@@ -167,9 +168,18 @@ question_ids = full_results.columns[full_results.columns.str.startswith('q')]
 question_ids = question_ids.str.lstrip('q')
 question_mappings = query_appointment_questions(question_ids)
 print(f"Question mappings: {question_mappings}")
-column_mappings = question_mapping_to_column_name(question_mappings)
+mapping_info = question_mapping_to_column_name(question_mappings)
+column_mappings = mapping_info["map"]
+duplicates = mapping_info["duplicates"]
+
+# Aggregate common columns, renames columns to human-readable
 print(f"column name mappings: {column_mappings}")
-full_results = full_results.rename(columns=column_mappings)
+for column_name in duplicates:
+    if duplicates[column_name]["count"] > 1:
+        full_results[column_name] = full_results[duplicates[column_name]['question_ids']].astype(str).agg('_'.join, axis=1)
+        full_results.drop(columns=duplicates[column_name]["question_ids"], inplace=True) 
+full_results = full_results.rename(columns=column_mappings, errors = "ignore") # need to ignore error
+full_results.replace(regex="_nan", value=" ", inplace=True)
 
 # Save final dataframe to csv file
 timestamp = time.strftime('%Y%m%d')
