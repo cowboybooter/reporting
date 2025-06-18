@@ -26,8 +26,8 @@ def get_token(config):
 def question_mapping_to_column_name(question_mapping):
     """
     Args: question mapping: dict of question ids and dict of labels, options
-    returns: a dict compatable with pandas' .rename(columns = {old : new})
-            a dict with counts of columns 
+    returns: a dict{"map" : a dict compatable with pandas' .rename(columns = {old : new}),
+            {"duplicates" : {"count" : a dict with counts of columns, "question_ids" : [list of duplicated question_ids]}}
     """
     mapping_info = {}
     duplicates = {}
