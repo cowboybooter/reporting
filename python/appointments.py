@@ -1,8 +1,5 @@
 """
-Code queries all appointment bookings made by Data Services folks.
-Right now we compile that list manually; unclear if it would be possible to 
-create a dynamic list, given that we 
-need to query older users who are not longer "in" Data Services
+Script queries all appointment bookings made by Data Services folks.
 """
 import configparser
 import requests
