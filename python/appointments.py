@@ -107,7 +107,6 @@ def query_appointment_questions(question_ids):
         }
         parsed_response = requests.get(url, headers=headers, params=params).json()
         for r in parsed_response:
-            # TODO(cowboybooter): Add options column for questions with radio button options
             question_metadata = {}
             question_metadata['label'] = r['label']
             if 'options' in r:
@@ -118,7 +117,7 @@ def query_appointment_questions(question_ids):
     print(f"API call successful for {len(question_mappings)} questions.")
     return question_mappings  
 
-# Call function that uses access token for every year
+# Create dicts of consulter ids
 staff_ids = dict(config['Staff'])
 student_ids = dict(config['Students'])
 
@@ -142,6 +141,8 @@ mapping_info = question_mapping_to_column_name(question_mappings)
 column_mappings = mapping_info["map"]
 duplicates = mapping_info["duplicates"]
 
+## Data Wrangling -------------------------------------------------------------
+
 # Aggregate common columns, renames columns to human-readable
 print(f"column name mappings: {column_mappings}")
 for column_name in duplicates:
@@ -151,7 +152,7 @@ for column_name in duplicates:
 full_results = full_results.rename(columns=column_mappings, errors = "ignore") # need to ignore error
 full_results.replace(regex="_nan", value=" ", inplace=True)
 
-# Save final dataframe to csv file
+# Create File name
 timestamp = time.strftime('%Y%m%d')
 if len(years)==1:
     filename = f'results/appts_{years[0]}_{timestamp}.csv'
@@ -162,4 +163,6 @@ else:
 staff_ids.update(student_ids)
 full_results['userId'] = full_results['userId'].astype(str)  # ensure userId is string for mapping
 full_results['consultantName'] = full_results['userId'].map(staff_ids)
+
+# Save file as csv
 full_results.to_csv(filename, index=False)
