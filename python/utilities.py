@@ -44,22 +44,21 @@ def question_mapping_to_column_name(question_mapping):
             ("announcements" in question_mapping[key]["label"]) : "subscribed",
             }
         column_name = logic_table[True]
-        print(f"key: {key}, label: {question_mapping[key]} and column name: {column_name}")
+        # print(f"key: {key}, label: {question_mapping[key]} and column name: {column_name}")
         result["q"+key] = column_name
-        print(f"column_name = {column_name}")
+        # print(f"column_name = {column_name}")
         if column_name in duplicates.keys():
-            print(f"{column_name} is in {duplicates.keys()}")
+            # print(f"{column_name} is in {duplicates.keys()}")
             duplicates[column_name]["count"] += 1
-            print(f"Count of {column_name} : {duplicates[column_name]["count"]}")
+            # print(f"Count of {column_name} : {duplicates[column_name]["count"]}")
             duplicates[column_name]["question_ids"].append("q"+key)
-            print(f"question_ids associated with {column_name} : {duplicates[column_name]["question_ids"]}")
- 
+            # print(f"question_ids associated with {column_name} : {duplicates[column_name]["question_ids"]}")
         elif column_name not in duplicates.keys():
-            print(f"{column_name} is NOT in {duplicates.keys()}")
+            # print(f"{column_name} is NOT in {duplicates.keys()}")
             duplicates[column_name] = {"count" : 1, "question_ids" : ["q"+key]}
-            print(f"Count of {column_name} : {duplicates[column_name]["count"]}")
-            print(f"question_ids associated with {column_name} : {duplicates[column_name]["question_ids"]}")
+            # print(f"Count of {column_name} : {duplicates[column_name]["count"]}")
+            # print(f"question_ids associated with {column_name} : {duplicates[column_name]["question_ids"]}")
     mapping_info["map"] = result
     mapping_info["duplicates"] = duplicates
-    print(f"map: {result}, duplicates: {duplicates}")
+    # print(f"map: {result}, duplicates: {duplicates}")
     return mapping_info
