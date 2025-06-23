@@ -17,8 +17,12 @@ from utilities import question_mapping_to_column_name, get_token
 config = configparser.ConfigParser()
 config.read('config.ini')
 
-# Define function that uses access token
 def query_appointments(user_ids, year):
+    """
+    Args: user_ids - a list of consulter ids
+          year - int
+    Returns: dataframe that contains information for appointments for a calendar year
+    """
     access_token = get_token(config)
     headers = {
         "Authorization": f"Bearer {access_token}"
@@ -94,6 +98,10 @@ def query_appointments(user_ids, year):
     return df_fixed
 
 def query_appointment_questions(question_ids):
+    """
+    Args: question_ids - pd.Series of question_ids derived from appointments information
+    Returns: a dict of {question_id : {labels : question asked, options : answers if radio question}}
+    """
     access_token = get_token(config)
     question_mappings = {}
     headers = {
