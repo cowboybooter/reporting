@@ -11,46 +11,17 @@ import numpy as np
 import time
 import json
 import calendar
-from utilities import question_mapping_to_column_name
+from utilities import question_mapping_to_column_name, get_token
 
 # Read the config file
 config = configparser.ConfigParser()
 config.read('config.ini')
 
-# Set URL, client ID, client secret, grant type
-access_url = config['Access Token']['url_access']
-client_id = config['Default']['client_id']
-client_secret = config['Default']['client_secret']
-grant_type = "client_credentials"
-
-# Write payload
-payload = {
-    "client_id": client_id,
-    "client_secret": client_secret,
-    "grant_type": grant_type
-}
-
-# Define decorator to refresh access token if needed
-def refresh_access_token(func):
-    def wrapper(*args, **kwargs):
-        if time.time() - wrapper.last_update > 3300:  # if access token is about to expire (less than 1 hour)
-            response = requests.post(access_url, data=payload)
-            wrapper.access_token = response.json()['access_token']
-            wrapper.scope = response.json()['scope']
-            wrapper.last_update = time.time()
-            print("Access token refreshed")
-        return func(*args, **kwargs)
-    wrapper.last_update = time.time()  # initialize last update time
-    response = requests.post(access_url, data=payload)
-    wrapper.access_token = response.json()['access_token']  # initialize access token
-    wrapper.scope = response.json()['scope']
-    return wrapper
-
 # Define function that uses access token
-@refresh_access_token
 def query_appointments(user_ids, year):
+    access_token = get_token(config)
     headers = {
-        "Authorization": f"Bearer {query_appointments.access_token}"
+        "Authorization": f"Bearer {access_token}"
     }
     # set parameters
     url = config['Appointments']['appointments_url']
@@ -122,12 +93,11 @@ def query_appointments(user_ids, year):
 
     return df_fixed
 
-
-@refresh_access_token
 def query_appointment_questions(question_ids):
+    access_token = get_token(config)
     question_mappings = {}
     headers = {
-        "Authorization": f"Bearer {query_appointments.access_token}"
+        "Authorization": f"Bearer {access_token}"
     }
     # set parameters
     for question_id in question_ids:
