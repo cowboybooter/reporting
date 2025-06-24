@@ -23,7 +23,7 @@ config.read('config.ini')
 def query_events(cal_id, year):
     # refresh token
     access_token = get_token(config)
-    
+    # set header
     headers = {
         "Authorization": f"Bearer {access_token}"
     }
@@ -147,6 +147,12 @@ for year in years:
     df = query_events(cal_id, year)
     if df is not None and not df.empty:
         final_df = pd.concat([final_df, df], ignore_index=True)
+
+# Unnest categories
+# TODO: @cowboybooter
+
+# Unnest audience column
+# TODO: @cowboybooter
 
 # save final_df dataframe to csv file
 timestamp = time.strftime('%Y%m%d')
