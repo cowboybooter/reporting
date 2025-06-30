@@ -138,14 +138,14 @@ def query_event_registrations(event_ids):
     return event_registrations
 
 def unnest_json(entry, key = 'name'):
-    result = np.array([])
+    result = []
     print(f"Entry: {entry}")
     if entry is not np.nan and not None:
         for item in entry:
             print(item)
             if item is not np.nan and not None:
                 print(item[key])
-                result = np.append(result, item[key])
+                result.append(item[key])
     print(f"result is {result}")
     return result
 
@@ -167,6 +167,11 @@ final_df["category"] = final_df["category"].apply(unnest_json)
 # Unnest audience column
 final_df["audience"] = final_df["audience"].apply(unnest_json)
 
+# Transform category and audience to dummies
+category_dummies = pd.get_dummies(final_df['category'].explode())
+audience_dummies = pd.get_dummies(final_df['audience'].explode())
+event_df = final_df.join(category_dummies)
+event_df = event_df.join(audience_dummies)
 
 # save final_df dataframe to csv file
 timestamp = time.strftime('%Y%m%d')
@@ -174,7 +179,7 @@ if len(years)==1:
     filename = f"results/events_{years[0]}_{timestamp}.csv"
 else:
     filename = f"results/events_{years[0]}-{years[len(years)-1]}_{timestamp}.csv"
-final_df.to_csv(filename, index=False)
+event_df.to_csv(filename, index=False)
 
 print(final_df.columns)
 
