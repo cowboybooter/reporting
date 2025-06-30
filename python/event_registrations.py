@@ -168,8 +168,8 @@ final_df["category"] = final_df["category"].apply(unnest_json)
 final_df["audience"] = final_df["audience"].apply(unnest_json)
 
 # Transform category and audience to dummies
-category_dummies = pd.get_dummies(final_df['category'].explode())
-audience_dummies = pd.get_dummies(final_df['audience'].explode())
+category_dummies = pd.get_dummies(final_df['category'].explode(), prefix="category", prefix_sep=".")
+audience_dummies = pd.get_dummies(final_df['audience'].explode(), prefix="audience", prefix_sep='.')
 event_df = final_df.join(category_dummies)
 event_df = event_df.join(audience_dummies)
 
