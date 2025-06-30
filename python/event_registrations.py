@@ -11,6 +11,7 @@ df['answers'] is NaN before calling pd.json_normalize:
 import configparser
 import requests
 import pandas as pd
+import numpy as np
 import time
 import json
 import calendar
@@ -33,9 +34,9 @@ def query_events(cal_id, year):
     date = f"{year}-01-01"  # set the date to the beginning of the year
     # check for leap year to avoid duplication
     if calendar.isleap(year) == True:
-        days = 365
+        days = 366
     else:
-        days = 364
+        days = 365
 
     all_data = []
    
@@ -136,6 +137,18 @@ def query_event_registrations(event_ids):
     
     return event_registrations
 
+def unnest_json(entry, key = 'name'):
+    result = np.array([])
+    print(f"Entry: {entry}")
+    if entry is not np.nan and not None:
+        for item in entry:
+            print(item)
+            if item is not np.nan and not None:
+                print(item[key])
+                result = np.append(result, item[key])
+    print(f"result is {result}")
+    return result
+
 # Call function that uses access token for every year since 2019 and multiple user_ids
 #_ids = json.loads(config['Appointments']['stats_consulting_user_ids'])
 years = [2023, 2024, 2025]
@@ -149,10 +162,11 @@ for year in years:
         final_df = pd.concat([final_df, df], ignore_index=True)
 
 # Unnest categories
-# TODO: @cowboybooter
+final_df["category"] = final_df["category"].apply(unnest_json)
 
 # Unnest audience column
-# TODO: @cowboybooter
+final_df["audience"] = final_df["audience"].apply(unnest_json)
+
 
 # save final_df dataframe to csv file
 timestamp = time.strftime('%Y%m%d')
@@ -162,6 +176,7 @@ else:
     filename = f"results/events_{years[0]}-{years[len(years)-1]}_{timestamp}.csv"
 final_df.to_csv(filename, index=False)
 
+print(final_df.columns)
 
 # make the "id" column of final_df into a string that has each element 
 # of the list separated by a comma and no spaces
@@ -179,4 +194,4 @@ if event_registrations is not None and not event_registrations.empty:
 else:
     print("No event registrations found")
 
-print(event_registrations)
+print(event_registrations.columns)
