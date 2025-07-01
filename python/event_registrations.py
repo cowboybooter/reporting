@@ -15,7 +15,9 @@ import numpy as np
 import time
 import json
 import calendar
+import re
 from utilities import get_token
+
 
 # Read the config file
 config = configparser.ConfigParser()
@@ -172,6 +174,17 @@ category_dummies = pd.get_dummies(final_df['category'].explode(), prefix="catego
 audience_dummies = pd.get_dummies(final_df['audience'].explode(), prefix="audience", prefix_sep='.')
 event_df = final_df.join(category_dummies)
 event_df = event_df.join(audience_dummies)
+
+# Remove special characters
+event_df = event_df.replace(">", "").replace("&", "")
+
+# Replace spaces with underscores in column titles, replace special characters in col titles
+for col in event_df.columns:
+    new_col = re.sub(">", "", col)
+    new_col = re.sub("&", "", new_col)
+    new_col = re.sub(r"[\s]+", "_", new_col)
+    print(f"col = {col}, new column = {new_col.lower()}")
+    event_df.rename(columns={col:new_col.lower()}, inplace=True)
 
 # save final_df dataframe to csv file
 timestamp = time.strftime('%Y%m%d')
