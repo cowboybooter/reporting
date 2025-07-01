@@ -139,14 +139,14 @@ def query_event_registrations(event_ids):
 
 def unnest_json(entry, key = 'name'):
     result = []
-    print(f"Entry: {entry}")
+    # print(f"Entry: {entry}")
     if entry is not np.nan and not None:
         for item in entry:
-            print(item)
+            # print(item)
             if item is not np.nan and not None:
-                print(item[key])
+                # print(item[key])
                 result.append(item[key])
-    print(f"result is {result}")
+    # print(f"result is {result}")
     return result
 
 # Call function that uses access token for every year since 2019 and multiple user_ids
