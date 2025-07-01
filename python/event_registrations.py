@@ -18,7 +18,6 @@ import calendar
 import re
 from utilities import get_token
 
-
 # Read the config file
 config = configparser.ConfigParser()
 config.read('config.ini')
@@ -27,7 +26,7 @@ def query_events(cal_id, year):
     # refresh token
     access_token = get_token(config)
     # set header
-    headers = {
+=    headers = {
         "Authorization": f"Bearer {access_token}"
     }
     # set parameters
