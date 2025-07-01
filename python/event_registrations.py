@@ -11,18 +11,21 @@ df['answers'] is NaN before calling pd.json_normalize:
 import configparser
 import requests
 import pandas as pd
+import numpy as np
 import time
 import json
 import calendar
+import re
 from utilities import get_token
 
 # Read the config file
 config = configparser.ConfigParser()
 config.read('config.ini')
 
-# Query events information
 def query_events(cal_id, year):
+    # refresh token
     access_token = get_token(config)
+    # set header
     headers = {
         "Authorization": f"Bearer {access_token}"
     }
@@ -32,9 +35,9 @@ def query_events(cal_id, year):
     date = f"{year}-01-01"  # set the date to the beginning of the year
     # check for leap year to avoid duplication
     if calendar.isleap(year) == True:
-        days = 365
+        days = 366
     else:
-        days = 364
+        days = 365
 
     all_data = []
    
@@ -87,7 +90,7 @@ def query_events(cal_id, year):
 
 # Define function to query event registrations using list of event ids
 def query_event_registrations(event_ids):
-    # update token
+    # refresh token
     access_token = get_token(config)
     # set header
     headers = {
@@ -135,6 +138,18 @@ def query_event_registrations(event_ids):
     
     return event_registrations
 
+def unnest_json(entry, key = 'name'):
+    result = []
+    # print(f"Entry: {entry}")
+    if entry is not np.nan and entry is not None:
+        for item in entry:
+            # print(item)
+            if item is not np.nan and entry is not None:
+                # print(item[key])
+                result.append(item[key])
+    # print(f"result is {result}")
+    return result
+
 # Call function that uses access token for every year since 2019 and multiple user_ids
 #_ids = json.loads(config['Appointments']['stats_consulting_user_ids'])
 years = [2023, 2024, 2025]
@@ -147,14 +162,35 @@ for year in years:
     if df is not None and not df.empty:
         final_df = pd.concat([final_df, df], ignore_index=True)
 
+# Unnest categories
+final_df["category"] = final_df["category"].apply(unnest_json)
+
+# Unnest audience column
+final_df["audience"] = final_df["audience"].apply(unnest_json)
+
+# Transform category and audience to dummies
+category_dummies = pd.get_dummies(final_df['category'].explode(), prefix="category", prefix_sep=".")
+audience_dummies = pd.get_dummies(final_df['audience'].explode(), prefix="audience", prefix_sep='.')
+event_df = final_df.join(category_dummies)
+event_df = event_df.join(audience_dummies)
+
+# Replace spaces with underscores in column titles, replace special characters in col titles
+for col in event_df.columns:
+    new_col = re.sub(">", "", col)
+    new_col = re.sub("&", "", new_col)
+    new_col = re.sub(r"[\s]+", "_", new_col)
+    print(f"col = {col}, new column = {new_col.lower()}")
+    event_df.rename(columns={col:new_col.lower()}, inplace=True)
+
 # save final_df dataframe to csv file
 timestamp = time.strftime('%Y%m%d')
 if len(years)==1:
     filename = f"results/events_{years[0]}_{timestamp}.csv"
 else:
     filename = f"results/events_{years[0]}-{years[len(years)-1]}_{timestamp}.csv"
-final_df.to_csv(filename, index=False)
+event_df.to_csv(filename, index=False)
 
+print(final_df.columns)
 
 # make the "id" column of final_df into a string that has each element 
 # of the list separated by a comma and no spaces
@@ -172,4 +208,4 @@ if event_registrations is not None and not event_registrations.empty:
 else:
     print("No event registrations found")
 
-print(event_registrations)
+print(event_registrations.columns)
