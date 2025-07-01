@@ -175,9 +175,6 @@ audience_dummies = pd.get_dummies(final_df['audience'].explode(), prefix="audien
 event_df = final_df.join(category_dummies)
 event_df = event_df.join(audience_dummies)
 
-# Remove special characters
-event_df = event_df.replace(">", "").replace("&", "")
-
 # Replace spaces with underscores in column titles, replace special characters in col titles
 for col in event_df.columns:
     new_col = re.sub(">", "", col)
