@@ -26,7 +26,7 @@ def query_events(cal_id, year):
     # refresh token
     access_token = get_token(config)
     # set header
-=    headers = {
+    headers = {
         "Authorization": f"Bearer {access_token}"
     }
     # set parameters
