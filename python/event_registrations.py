@@ -142,10 +142,10 @@ def query_event_registrations(event_ids):
 def unnest_json(entry, key = 'name'):
     result = []
     # print(f"Entry: {entry}")
-    if entry is not np.nan and not None:
+    if entry is not np.nan and entry is not None:
         for item in entry:
             # print(item)
-            if item is not np.nan and not None:
+            if item is not np.nan and entry is not None:
                 # print(item[key])
                 result.append(item[key])
     # print(f"result is {result}")
