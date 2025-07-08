@@ -148,10 +148,9 @@ duplicates = mapping_info["duplicates"]
 print(f"column name mappings: {column_mappings}")
 for column_name in duplicates:
     if duplicates[column_name]["count"] > 1:
-        full_results[column_name] = full_results[duplicates[column_name]['question_ids']].astype(str).agg('_'.join, axis=1)
+        full_results[column_name] = full_results[duplicates[column_name]["question_ids"][0]].str.cat(others=full_results[duplicates[column_name]["question_ids"][1:]], na_rep = "")
         full_results.drop(columns=duplicates[column_name]["question_ids"], inplace=True) 
 full_results = full_results.rename(columns=column_mappings, errors = "ignore") # need to ignore error
-full_results.replace(regex="_nan", value=" ", inplace=True)
 
 # Create File name
 timestamp = time.strftime('%Y%m%d')
