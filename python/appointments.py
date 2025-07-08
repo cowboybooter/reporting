@@ -153,9 +153,7 @@ print(f"column name mappings: {column_mappings}")
 print(f"column duplicates : {duplicates}")
 for column_name in duplicates:
     if duplicates[column_name]["count"] > 1:
-        print(f"for column_name, {column_name}:")
         full_results[column_name] = full_results[duplicates[column_name]["question_ids"][0]].str.cat(others=full_results[duplicates[column_name]["question_ids"][1:]], na_rep = "")
-        print(full_results[column_name].head())
         full_results.drop(columns=duplicates[column_name]["question_ids"], inplace=True) 
 full_results = full_results.rename(columns=column_mappings, errors = "ignore") # need to ignore error
 
