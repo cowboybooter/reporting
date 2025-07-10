@@ -165,4 +165,4 @@ full_results['userId'] = full_results['userId'].astype(str)  # ensure userId is 
 full_results['consultantName'] = full_results['userId'].map(staff_ids)
 
 # Save file as csv
-full_results.to_csv(filename, index=True)
+full_results.to_csv(filename, index=True, sep=";")
