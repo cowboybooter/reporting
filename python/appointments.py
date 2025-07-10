@@ -72,7 +72,7 @@ def query_appointments(user_ids, year):
         return
     
     # concatenate data from all user_ids into one dataframe
-    df = pd.concat([pd.DataFrame(data) for data in all_data])
+    df = pd.concat([pd.DataFrame(data).set_index("id") for data in all_data])
     # Replace empty lists in "answers" column with None
     df.loc[df['answers'].apply(len) == 0, 'answers'] = None
 
@@ -80,15 +80,11 @@ def query_appointments(user_ids, year):
     if df['answers'].isna().all():
         # select rows with NaN registrants and create a new dataframe
         df_dropped = df.loc[df['registrants'].isna()]
-        print(df_dropped)
         # drop the rows with NaN registrants from the original dataframe
         df = df.loc[~df['registrants'].isna()]
-    else:
-        pass
-    
     # now unnest the answers column
-    df_fixed = df.join(pd.json_normalize(df['answers'])).drop('answers', axis='columns')
-
+    
+    df_fixed = df.join(pd.json_normalize(df['answers']).set_index(df.index)).drop('answers', axis='columns')
     print(f'API call successful for {year}.')
     
 
@@ -135,7 +131,7 @@ full_results = pd.DataFrame()  # initialize an empty DataFrame to store the resu
 for year in years:
     year_results = query_appointments(user_ids, year)
     if year_results is not None and not year_results.empty:
-        full_results = pd.concat([full_results, year_results], ignore_index=True)
+        full_results = pd.concat([full_results, year_results], ignore_index=False)
 
 # Get question mappings for all questions in the results
 question_ids = full_results.columns[full_results.columns.str.startswith('q')]
@@ -150,7 +146,6 @@ duplicates = mapping_info["duplicates"]
 
 # Aggregate common columns, renames columns to human-readable
 print(f"column name mappings: {column_mappings}")
-print(f"column duplicates : {duplicates}")
 for column_name in duplicates:
     if duplicates[column_name]["count"] > 1:
         full_results[column_name] = full_results[duplicates[column_name]["question_ids"][0]].str.cat(others=full_results[duplicates[column_name]["question_ids"][1:]], na_rep = "")
@@ -170,4 +165,4 @@ full_results['userId'] = full_results['userId'].astype(str)  # ensure userId is 
 full_results['consultantName'] = full_results['userId'].map(staff_ids)
 
 # Save file as csv
-full_results.to_csv(filename, index=False)
+full_results.to_csv(filename, index=True)
