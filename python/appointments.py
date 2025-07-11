@@ -8,6 +8,7 @@ import numpy as np
 import time
 import json
 import calendar
+import re
 from utilities import question_mapping_to_column_name, get_token
 
 # Read the config file
@@ -118,6 +119,28 @@ def query_appointment_questions(question_ids):
     print(f"API call successful for {len(question_mappings)} questions.")
     return question_mappings  
 
+def ai_associated(entry):
+    """
+    This function is used with Pandas' .apply() function.
+    """
+    expressions = [r"\bai\b", 
+                   r"\bchatgpt\b",
+                   r"\bchat gpt\b",
+                   r"\bllm\b",
+                   r"\bartifical\b",
+                   r"claude", 
+                   r"gemini" 
+                   # r"\bml\b", 
+                   # r"\bmachine learning\b", # \b is wordboundry in regex
+                   # r"\bnueral\b",
+                   ]
+    for exp in expressions:
+        if re.search(exp, entry.lower()):
+            return True
+    return False
+
+### main -------------------------------------------------------------------------
+
 # Create dicts of consulter ids
 staff_ids = dict(config['Staff'])
 student_ids = dict(config['Students'])
@@ -137,7 +160,7 @@ for year in years:
 question_ids = full_results.columns[full_results.columns.str.startswith('q')]
 question_ids = question_ids.str.lstrip('q')
 question_mappings = query_appointment_questions(question_ids)
-print(f"Question mappings: {question_mappings}")
+# print(f"Question mappings: {question_mappings}")
 mapping_info = question_mapping_to_column_name(question_mappings)
 column_mappings = mapping_info["map"]
 duplicates = mapping_info["duplicates"]
@@ -151,6 +174,11 @@ for column_name in duplicates:
         full_results[column_name] = full_results[duplicates[column_name]["question_ids"][0]].str.cat(others=full_results[duplicates[column_name]["question_ids"][1:]], na_rep = "")
         full_results.drop(columns=duplicates[column_name]["question_ids"], inplace=True) 
 full_results = full_results.rename(columns=column_mappings, errors = "ignore") # need to ignore error
+
+# Create AI-associated dummy variable
+full_results["ai"] = full_results["description"].apply(ai_associated)
+print(sum(full_results['ai'].astype(int)))
+
 
 # Create File name
 timestamp = time.strftime('%Y%m%d')
