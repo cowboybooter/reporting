@@ -9,7 +9,7 @@ import time
 import json
 import calendar
 import re
-from utilities import question_mapping_to_column_name, get_token
+from utilities import question_mapping_to_column_name, get_token, ai_associated
 
 # Read the config file
 config = configparser.ConfigParser()
@@ -119,25 +119,6 @@ def query_appointment_questions(question_ids):
     print(f"API call successful for {len(question_mappings)} questions.")
     return question_mappings  
 
-def ai_associated(entry):
-    """
-    This function is used with Pandas' .apply() function.
-    """
-    expressions = [r"\bai\b", 
-                   r"\bchatgpt\b",
-                   r"\bchat gpt\b",
-                   r"\bllm\b",
-                   r"\bartifical\b",
-                   r"claude", 
-                   r"gemini" 
-                   # r"\bml\b", 
-                   # r"\bmachine learning\b", # \b is wordboundry in regex
-                   # r"\bnueral\b",
-                   ]
-    for exp in expressions:
-        if re.search(exp, entry.lower()):
-            return True
-    return False
 
 ### main -------------------------------------------------------------------------
 

@@ -7,7 +7,8 @@ import requests
 import pandas as pd
 import time
 import json
-from utilities import get_token
+import re
+from utilities import get_token, ai_associated
 
 # read config file
 config = configparser.ConfigParser()
@@ -91,6 +92,10 @@ column_name_map = {
     5015698 : "consultType"
 }
 full_results.rename(columns = column_name_map, inplace = True)
+
+
+# filter for generative AI issues
+full_results['genAI'] = full_results["description"].apply(ai_associated)
 
 # save file as csv
 full_results.to_csv("results/drop_ins.csv", index = True, sep = ";")

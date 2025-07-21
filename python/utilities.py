@@ -1,4 +1,5 @@
 import requests
+import re
 
 # Returns a Springshare access token
 def get_token(config, api = 'libcal'):
@@ -29,6 +30,27 @@ def get_token(config, api = 'libcal'):
     # Access tokens always expire in 3600 seconds (1 hour)
     access_token = response.json()['access_token']
     return access_token
+
+def ai_associated(entry):
+    """
+    This function is used with Pandas' .apply() function.
+    """
+    expressions = [r"\bai\b", 
+                   r"\bchatgpt\b",
+                   r"\bchat gpt\b",
+                   r"\bllm\b",
+                   r"\bartifical\b",
+                   r"claude", 
+                   r"gemini",
+                   r"copilot" 
+                   # r"\bml\b", 
+                   # r"\bmachine learning\b", # \b is wordboundry in regex
+                   # r"\bnueral\b",
+                   ]
+    for exp in expressions:
+        if re.search(exp, entry.lower()):
+            return True
+    return False
 
 def question_mapping_to_column_name(question_mapping):
     """
