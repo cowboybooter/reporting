@@ -25,6 +25,15 @@ reporting
 Springshare APIs are quite bare-bones. They work based on an `access token` that expires after an hour. 
 Springshare has a slightly different API structure for its [LibCal ](https://ask.springshare.com/libcal/faq/1407) and [LibInsight](https://ask.springshare.com/libinsight/faq/442) APIs. Our config file is written to use Data Services configured application codes, but anyone with Admin Access to the LibCal and LibInsight APIs can set up their own application codes.
 
+## Getting Started
+
+To run the python scripts in this repository, run the following code that creates a virual enviornment from local python3 distribution, activates that virtual enviornment, and installs (via pip) modules this repository depends on.
+
+```{bash}
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+```
 ## Testing
 
 To run testing suite, run the following command from the top level of the repository.
