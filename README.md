@@ -42,3 +42,11 @@ To run testing suite, run the following command from the top level of the reposi
 ```{bash}
 pytest tests/
 ```
+
+## Executing All Scripts
+
+If you are using a MAC/Linux machine, run the following command to execute all scripts.
+
+```{bash}
+source run-scripts.sh
+```
