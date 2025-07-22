@@ -1,7 +1,3 @@
-# libinsights query that can query any libinsights dataset
-# for which we have set up an API configuration and added the information
-# to the config.ini file
-
 import configparser
 import requests
 import pandas as pd
@@ -41,35 +37,6 @@ def refresh_access_token(func):
     wrapper.access_token = response.json()['access_token']  # initialize access token
     wrapper.scope = response.json()['scope']
     return wrapper
-
-"""
-Once you have an access token, send it via the Authorization header. 
-Below is an example of an API authorization request.
-
-GET /v1.0/finance/:id/categories HTTP/1.1
-Host: uoregon.libinsight.com
-Authorization: Bearer access_token
-
-My API sample code
-GET /v1.0/custom-dataset/12337/data-grid?request_id=36&from=2023-05-01&to=2023-05-31&entered_by=all&show_notes=false&show_ip=false&show_source=false&sort=asc&page=1
-Host: uoregon.libinsight.com
-Authorization: Bearer access_token 
-
-Parameters
-Key 	        Required? 	Type 	Value
-request_id 	    Yes 	    Number 	36
-from 	        Yes 	    String 	YYYY-MM-DD
-to 	            Yes 	    String 	YYYY-MM-DD
-entered_by 	    Optional 	String 	comma-separated first or last name of users in the system, defaults to all
-show_notes 	    Optional 	Boolean 	true or false, defaults to false
-show_ip 	    Optional 	Boolean 	true or false, defaults to false
-show_source 	Optional 	Boolean 	true or false, defaults to false
-sort 	        Optional 	String 	sorts start_date asc or desc, defaults to asc
-page 	        ptional 	Number 	defaults to page 1, returns 100 records per page
-
-To consume the API, you must call the API through HTTP GET and pass the required 
-parameters. 
-"""
 
 # Define function that uses access token to query libinsights using the custom dataset API
 # and a GET request

@@ -1,13 +1,3 @@
-"""
-The error message indicates that df['answers'] is NaN. 
-If this is the case, then calling pd.json_normalize on this 
-column would return an error. To address this, you can 
-check if df['answers'] is NaN before calling pd.json_normalize. 
-If df['answers'] is NaN, then you can simply drop the column. 
-Here's a modified version of your code that checks if 
-df['answers'] is NaN before calling pd.json_normalize:
-"""
-
 import configparser
 import requests
 import pandas as pd
