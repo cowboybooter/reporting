@@ -22,7 +22,7 @@ reporting
 
 ## About the APIs
 
-The scripts contained in `python/` depend on [LibCal API v1.1] (https://ask.springshare.com/libcal/faq/1407) and [LibWizard API v1] (). An `access token` needed to query these APIs is retrieved prior to every query (by `get_token` found in `python/utilities.py`) and expires after one hour. 
+The scripts contained in `python/` depend on [LibCal API v1.1](https://ask.springshare.com/libcal/faq/1407) and [LibWizard API v1](https://ask.springshare.com/libwizard/faq/2538). An `access token` needed to query these APIs is retrieved prior to every query (by `get_token` found in `python/utilities.py`) and expires after one hour. To access hyperlinked documentation, users must be signed into Springshare, which hosts the APIs.
 The configuration file, `config.ini`, is written to use Data Services configured application codes, but anyone with Admin Access to the LibCal and LibWizard APIs can set up their own application codes.
 
 ## Getting Started
