@@ -9,7 +9,10 @@ import time
 import json
 import calendar
 import re
-from utilities import question_mapping_to_column_name, get_token, ai_associated
+from utilities import question_mapping_to_column_name, get_token, ai_associated, create_file_name, command_line_flags
+
+# Set up command line flags
+args = command_line_flags()
 
 # Read the config file
 config = configparser.ConfigParser()
@@ -162,11 +165,7 @@ print(sum(full_results['ai'].astype(int)))
 
 
 # Create File name
-timestamp = time.strftime('%Y%m%d')
-if len(years)==1:
-    filename = f'results/appts_{years[0]}_{timestamp}.csv'
-else:
-    filename = f'results/appts_all_{years[0]}-{years[len(years)-1]}_{timestamp}.csv'
+filename = create_file_name("appointments", years=years, short=args.short_file_name)
 
 # Join employee names back into results
 staff_ids.update(student_ids)

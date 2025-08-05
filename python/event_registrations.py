@@ -6,7 +6,10 @@ import time
 import json
 import calendar
 import re
-from utilities import get_token
+from utilities import get_token, create_file_name, command_line_flags
+
+# Set up command line flags
+args = command_line_flags()
 
 # Read the config file
 config = configparser.ConfigParser()
@@ -169,18 +172,14 @@ for col in event_df.columns:
     new_col = re.sub(">", "", col)
     new_col = re.sub("&", "", new_col)
     new_col = re.sub(r"[\s]+", "_", new_col)
-    print(f"col = {col}, new column = {new_col.lower()}")
+    # print(f"col = {col}, new column = {new_col.lower()}")
     event_df.rename(columns={col:new_col.lower()}, inplace=True)
 
-# save final_df dataframe to csv file
-timestamp = time.strftime('%Y%m%d')
-if len(years)==1:
-    filename = f"results/events_{years[0]}_{timestamp}.csv"
-else:
-    filename = f"results/events_{years[0]}-{years[len(years)-1]}_{timestamp}.csv"
-event_df.to_csv(filename, index=False)
+# create filenames
+filename = create_file_name("events", years=years, short = args.short_file_name)
 
-print(final_df.columns)
+# save events to csv
+event_df.to_csv(filename, index=True, sep=";")
 
 # make the "id" column of final_df into a string that has each element 
 # of the list separated by a comma and no spaces
@@ -191,11 +190,10 @@ if final_df is not None and not final_df.empty:
 event_registrations = query_event_registrations(event_ids)
 
 if event_registrations is not None and not event_registrations.empty:
+    # create filenames
+    filename = create_file_name("event_registrations", years=years, short=args.short_file_name)
     # save event_registrations dataframe to csv file
-    timestamp = time.strftime('%Y%m%d')
-    filename = f"results/event_registrations_{timestamp}.csv"
     event_registrations.to_csv(filename, index=False)
+
 else:
     print("No event registrations found")
-
-print(event_registrations.columns)

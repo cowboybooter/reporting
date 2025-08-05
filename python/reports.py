@@ -8,7 +8,10 @@ import pandas as pd
 import time
 import json
 import re
-from utilities import get_token, ai_associated
+from utilities import get_token, ai_associated, create_file_name, command_line_flags
+
+# Set up command line flags
+args = command_line_flags()
 
 # read config file
 config = configparser.ConfigParser()
@@ -47,7 +50,7 @@ def query_drop_ins(year):
     instances = []
     for entry in parsed_response:
         instances.append(entry["instanceId"])
-    print(f"Data should have {len(instances)} instances")
+    # print(f"Data should have {len(instances)} instances")
 
     # define a function to parse long-form question ids 
     def parse_fieldId(entry):
@@ -66,7 +69,7 @@ def query_drop_ins(year):
 
     # pivot df to collapse on instanceId
     query_data = query_data.pivot(index = 'instanceId', columns = 'fieldId', values = 'data')
-    print(f"Data has {len(query_data.iloc[:,0])} instances")
+    # print(f"Data has {len(query_data.iloc[:,0])} instances")
     return query_data 
 
 
@@ -75,8 +78,11 @@ def query_drop_ins(year):
 # intialize results df
 full_results = pd.DataFrame()
 
+# specify years to query
+years = [2024,2025]
+
 # query API
-for year in [2023,2024,2025]:
+for year in years:
     year_results = query_drop_ins(year)
     time.sleep(2)
     full_results = pd.concat([full_results, year_results], ignore_index=False, axis = 'index')
@@ -93,14 +99,11 @@ column_name_map = {
 }
 full_results.rename(columns = column_name_map, inplace = True)
 
-
 # filter for generative AI issues
 full_results['genAI'] = full_results["description"].apply(ai_associated)
 
+# create file name
+filename = create_file_name("drop_ins", years=years, short = args.short_file_name)
+
 # save file as csv
-full_results.to_csv("results/drop_ins.csv", index = True, sep = ";")
-
-
-
-
-
+full_results.to_csv(filename, index = True, sep = ";")

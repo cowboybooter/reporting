@@ -1,5 +1,7 @@
 import requests
 import re
+import time
+import argparse
 
 # Returns a Springshare access token
 def get_token(config, api = 'libcal'):
@@ -91,3 +93,30 @@ def question_mapping_to_column_name(question_mapping):
     mapping_info["duplicates"] = duplicates
     # print(f"map: {result}, duplicates: {duplicates}")
     return mapping_info
+
+def create_file_name(report, years, short = False):
+    """
+    Args: report (a string), years (an int), short (default is False)
+    Returns: string to name file
+    """
+    if short == True:
+        return f"results/{report}.csv"
+    
+    timestamp = time.strftime('%Y%m%d')
+    if len(years)==1:
+        filename = f'results/{report}_{years[0]}_{timestamp}.csv'
+    else:
+        filename = f'results/{report}_all_{years[0]}-{years[len(years)-1]}_{timestamp}.csv'
+    return filename
+
+    
+def command_line_flags():
+    """
+    Parses command flags, 
+    returns parsed arguements: short_file_name, 
+    """
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--short-file-name", "-s",
+                    action="store_true",
+                    help="utilize concise file-naming scheme")
+    return parser.parse_args()
