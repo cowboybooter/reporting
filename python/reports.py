@@ -6,8 +6,6 @@ import configparser
 import requests
 import pandas as pd
 import time
-import json
-import re
 from utilities import get_token, ai_associated, create_file_name, command_line_flags
 
 # Set up command line flags
@@ -45,12 +43,6 @@ def query_drop_ins(year):
     # evaluate reponse
     if response.status_code != 200:
         raise response.raise_for_status()
-    
-    # initialize a check-yourself-before-you-wreck-yourself
-    instances = []
-    for entry in parsed_response:
-        instances.append(entry["instanceId"])
-    # print(f"Data should have {len(instances)} instances")
 
     # define a function to parse long-form question ids 
     def parse_fieldId(entry):

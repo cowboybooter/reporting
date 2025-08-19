@@ -4,11 +4,8 @@ Script queries all appointment bookings made by Data Services folks.
 import configparser
 import requests
 import pandas as pd
-import numpy as np
 import time
-import json
 import calendar
-import re
 from utilities import question_mapping_to_column_name, get_token, ai_associated, create_file_name, command_line_flags
 
 # Set up command line flags
@@ -65,10 +62,8 @@ def query_appointments(user_ids, year):
             all_data.append(parsed_response)
         else:
             print(f"No data found for user id {user_id} in year {year}")
-        #all_data.append(parsed_response)
-  
-        time.sleep(2)  # add a delay of 1 second to avoid hitting API rate limit
 
+        time.sleep(2)  # add a delay of 1 second to avoid hitting API rate limit
   
     # check if all_data is empty
     if not all_data:
@@ -82,15 +77,12 @@ def query_appointments(user_ids, year):
 
     # check if df['answers'] is NaN.
     if df['answers'].isna().all():
-        # select rows with NaN registrants and create a new dataframe
-        df_dropped = df.loc[df['registrants'].isna()]
         # drop the rows with NaN registrants from the original dataframe
         df = df.loc[~df['registrants'].isna()]
     # now unnest the answers column
     
     df_fixed = df.join(pd.json_normalize(df['answers']).set_index(df.index)).drop('answers', axis='columns')
     print(f'API call successful for {year}.')
-    
 
     return df_fixed
 
@@ -99,12 +91,16 @@ def query_appointment_questions(question_ids):
     Args: question_ids - pd.Series of question_ids derived from appointments information
     Returns: a dict of {question_id : {labels : question asked, options : answers if radio question}}
     """
+    # refresh token
     access_token = get_token(config)
-    question_mappings = {}
     headers = {
         "Authorization": f"Bearer {access_token}"
     }
-    # set parameters
+
+    # initialize mapping dict
+    question_mappings = {}
+
+    # set parameters, query for each question
     for question_id in question_ids:
         url = config['Appointments']['questions_url'] + question_id
         params = {
@@ -144,7 +140,6 @@ for year in years:
 question_ids = full_results.columns[full_results.columns.str.startswith('q')]
 question_ids = question_ids.str.lstrip('q')
 question_mappings = query_appointment_questions(question_ids)
-# print(f"Question mappings: {question_mappings}")
 mapping_info = question_mapping_to_column_name(question_mappings)
 column_mappings = mapping_info["map"]
 duplicates = mapping_info["duplicates"]
@@ -152,7 +147,6 @@ duplicates = mapping_info["duplicates"]
 ## Data Wrangling -------------------------------------------------------------
 
 # Aggregate common columns, renames columns to human-readable
-print(f"column name mappings: {column_mappings}")
 for column_name in duplicates:
     if duplicates[column_name]["count"] > 1:
         full_results[column_name] = full_results[duplicates[column_name]["question_ids"][0]].str.cat(others=full_results[duplicates[column_name]["question_ids"][1:]], na_rep = "")
@@ -161,8 +155,6 @@ full_results = full_results.rename(columns=column_mappings, errors = "ignore") #
 
 # Create AI-associated dummy variable
 full_results["ai"] = full_results["description"].apply(ai_associated)
-print(sum(full_results['ai'].astype(int)))
-
 
 # Create File name
 filename = create_file_name("appointments", years=years, short=args.short_file_name)

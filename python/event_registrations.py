@@ -3,7 +3,6 @@ import requests
 import pandas as pd
 import numpy as np
 import time
-import json
 import calendar
 import re
 from utilities import get_token, create_file_name, command_line_flags
@@ -48,17 +47,12 @@ def query_events(cal_id, year):
     # raise errors if the API call was not successful, return status code from json
     if response.status_code != 200:
         print(f"Failed to get event ids for cal {cal_id} in year {year}. Failed with status code {response.status_code}")
-        #continue
-        #raise Exception(f'API call failed with status code {response.status_code}')
-        #print(response.status_code)
-        #print(response.json())
-        #print(response.text)
 
     if bool(parsed_response):
         all_data.append(parsed_response)
     else:
         print(f"No data found for cal id {calendar} in year {year}")
-    #all_data.append(parsed_response)
+
     time.sleep(1)  # add a delay of 1 second to avoid hitting API rate limit
 
     # check if all_data is empty
@@ -77,7 +71,6 @@ def query_events(cal_id, year):
         df_fixed = df.drop('events', axis='columns')
     else:
         df_fixed = df_fixed = df.join(pd.json_normalize(df['events'])).drop('events', axis='columns')
-
 
     return df_fixed
 
@@ -100,7 +93,6 @@ def query_event_registrations(event_ids):
     # raise errors if the API call was not successful, return status code from json
     if response.status_code != 200:
         print(f"Failed to get registrations for event ids {event_ids}. Failed with status code {response.status_code}")
-        #continue
     
     if bool(parsed_response):
         df = pd.DataFrame(parsed_response)
@@ -109,9 +101,7 @@ def query_event_registrations(event_ids):
     
     # Replace empty lists in "registrants" column with None
     df.loc[df['registrants'].apply(len) == 0, 'registrants'] = None
-    # select rows with NaN registrants and create a new dataframe
-    df_dropped = df.loc[df['registrants'].isna()]
-    print(df_dropped)
+
     # drop the rows with NaN registrants from the original dataframe
     df = df.loc[~df['registrants'].isna()]
 
@@ -172,7 +162,6 @@ for col in event_df.columns:
     new_col = re.sub(">", "", col)
     new_col = re.sub("&", "", new_col)
     new_col = re.sub(r"[\s]+", "_", new_col)
-    # print(f"col = {col}, new column = {new_col.lower()}")
     event_df.rename(columns={col:new_col.lower()}, inplace=True)
 
 # create filenames
