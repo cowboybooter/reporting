@@ -10,7 +10,8 @@ results/*
 # ignore all files in the data folder but keep the folder itself
 data/*
 !data/.gitkeep
-!data/uo_academic_terms.csv
+!data/dates-deadlines.csv
+!data/undergraduate_term_calendar.csv
 
 # ignore mac files
 *.DS_Store
