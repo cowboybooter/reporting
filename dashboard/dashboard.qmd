@@ -1,0 +1,145 @@
+---
+title: "Reporting"
+author: "UO Data Services"
+format: 
+    dashboard:
+        theme: default
+        orientation: rows
+        scrolling: true
+        nav-buttons: none
+server: shiny
+---
+
+
+```{python}
+#| context: setup
+
+from shiny import reactive
+from shiny.express import render, ui
+
+import glob
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# glob returns list of file paths in descenting order alphabetically
+drop_ins = pd.read_csv(glob.glob("../results/drop_ins_all*.csv")[0], sep = ";")
+
+appointments = pd.read_csv(glob.glob("../results/appointments_all*.csv")[0], sep = ";")
+
+events = pd.read_csv(glob.glob("../results/events_all*.csv")[0], sep = ";")
+
+event_registrations = pd.read_csv(glob.glob("../results/event_registrations_all*.csv")[0])
+
+academic_calendar = pd.read_csv("../data/undergraduate_term_calendar.csv")
+```
+
+```{python}
+#| context: setup
+
+if "id" in events.columns:
+    events.rename(columns={"id": "event_id"}, inplace = True)
+```
+```{python}
+#| context: setup
+first_reliable_date = pd.to_datetime('09-30-2024', utc = True)
+
+# appointments
+appointments["toDate"] = pd.to_datetime(appointments["toDate"], utc = True)
+appointments["fromDate"] = pd.to_datetime(appointments["fromDate"], utc = True)
+appointments = appointments[appointments["fromDate"] >= first_reliable_date].reset_index().drop(columns = ["index"])
+
+# drop_ins
+drop_ins["submissionDate"] = pd.to_datetime(drop_ins["submissionDate"], utc = True)
+drop_ins = drop_ins[drop_ins["submissionDate"] >= first_reliable_date].reset_index().drop(columns = ["index"])
+
+# events
+events["event_id"] = events["event_id"].astype(int)
+events["start"] = pd.to_datetime(events["start"], utc = True)
+events["end"] = pd.to_datetime(events["end"], utc = True)
+events = events[events["start"] >= first_reliable_date].reset_index().drop(columns = ["index"])
+
+# event_registrations
+event_registrations["event_id"] = event_registrations["event_id"].astype(int)
+event_registrations = events[['event_id', 'title', 'start']].merge(event_registrations, how='left', on='event_id')
+event_registrations["start"] = pd.to_datetime(event_registrations["start"], utc = True)
+```
+
+```{python}
+#| context: setup
+
+# term calculation
+academic_calendar["classes_begin"] = pd.to_datetime(academic_calendar["classes_begin"], utc = True)
+academic_calendar["end"] = pd.to_datetime(pd.concat([academic_calendar["classes_begin"].iloc[1:], pd.Series([pd.to_datetime(np.nan)])], ignore_index=True) - pd.Timedelta("1d"), utc = True)
+
+def calculate_term(entry):
+    """ entry must be pd.Datetime"""
+    term_index = academic_calendar[(academic_calendar["classes_begin"] <= entry) & (academic_calendar["end"] > entry)]["term"].first_valid_index()
+    term = academic_calendar["term"].get(term_index)
+    return term
+
+# hours
+appointments["hours"] = pd.to_timedelta(appointments["toDate"] - appointments["fromDate"]).dt.total_seconds() / 3600
+events["hours"] = pd.to_timedelta(events["end"] - events["start"]).dt.total_seconds() / 3600
+
+# term
+appointments["term"] = appointments["fromDate"].apply(calculate_term)
+drop_ins["term"] = drop_ins["submissionDate"].apply(calculate_term)
+events["term"] = events["start"].apply(calculate_term)
+event_registrations["term"] = event_registrations["start"].apply(calculate_term)
+```
+
+
+```{python}
+#| context: setup
+
+# palette dict
+university_affiliation_palette = {"unregistered": "black", "Unaffiliated with UO": "gray", "Staff" : "burlywood", "Graduate" : "yellow", "Faculty" : "chartreuse", "Undergraduate" : "forestgreen", "Postdoctorate" : "goldenrod", "Other" : "goldenrod"}
+```
+# Totals
+
+Scheduled Consultations and Events
+
+```{python}
+@render.text
+def unique_clients_reached():
+    count = pd.concat([appointments["email"],event_registrations["email"]]).nunique()
+    return f"Since {first_reliable_date.strftime('%Y-%m-%d')}, the Data Services section of the University of Oregon Knight Library has reached about {count} individuals through scheduled consults and events."
+```
+```{python}
+@render.plot
+def appointments_term_plot():
+    ax = sns.histplot(data = appointments, x = "term")
+    return ax, plt.xlabel("Academic Term"), plt.bar_label(ax.containers[0]), plt.title("Scheduled Consults")
+```
+
+```{python}
+@render.plot
+def events_term_plot():
+    ax = sns.histplot(data = event_registrations[event_registrations["booking_id"].notna()], x = "term")
+    return ax, plt.xlabel("Academic Term"), plt.bar_label(ax.containers[0]), plt.title("Event Registrations")
+```
+
+```{python}
+@render.plot
+def drop_ins_term_plot():
+    ax = sns.histplot(data = drop_ins, x = "term")
+    return ax, plt.xlabel("Academic Term"), plt.bar_label(ax.containers[0]), plt.title("Drop In Consults")
+```
+
+# By University Affiliation 
+
+```{python}
+@render.plot
+def ua_appointments():
+    ax = sns.countplot(appointments, x = "term",hue = "universityAffiliation", palette=university_affiliation_palette)
+    return ax, plt.bar_label(ax.containers[0]),  plt.bar_label(ax.containers[1]), plt.bar_label(ax.containers[2]), plt.bar_label(ax.containers[3]), plt.bar_label(ax.containers[4]), plt.xlabel("Academic Term"), plt.title("Appointments by University Affiliation")
+```
+
+```{python}
+@render.plot
+def ua_event_reg():
+    ax = sns.countplot(event_registrations[event_registrations["booking_id"].notna()], x = "term",hue = "universityAffiliation", palette=university_affiliation_palette)
+    return ax, plt.bar_label(ax.containers[0]),  plt.bar_label(ax.containers[1]), plt.bar_label(ax.containers[2]), plt.bar_label(ax.containers[3]), plt.bar_label(ax.containers[4]), plt.bar_label(ax.containers[5]),plt.bar_label(ax.containers[6]), plt.xlabel("Academic Term"), plt.title("Event Registrations by University Affiliation")
+```

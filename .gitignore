@@ -17,6 +17,11 @@ data/*
 *.DS_Store
 .DS_Store
 
+# ignore quarto rendering outputs
+dashboard/dashboard_files
+dashboard/app.py
+dashboard/dashboard.html
+
 ### Future-proofing ignore settings ###
 
 # Environments

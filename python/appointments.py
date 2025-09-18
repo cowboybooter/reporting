@@ -156,6 +156,9 @@ full_results = full_results.rename(columns=column_mappings, errors = "ignore") #
 # Create AI-associated dummy variable
 full_results["ai"] = full_results["description"].apply(ai_associated)
 
+# Drop "-" in appointments
+full_results = full_results[full_results["universityAffiliation"] != "-"]
+
 # Create File name
 filename = create_file_name("appointments", years=years, short=args.short_file_name)
 

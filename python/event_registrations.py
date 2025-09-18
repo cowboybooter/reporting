@@ -82,13 +82,16 @@ def query_event_registrations(event_ids):
     headers = {
         "Authorization": f"Bearer {access_token}"
     }
-    # set parameters
+    # set urls
     base_url = config['Events']['events_url']
     event_ids = event_ids
     url = f"{base_url}/{event_ids}/registrations"
 
+    # set params
+    params = {"custom_answers" : 1}
+
     # call api
-    response = requests.get(url, headers=headers)
+    response = requests.get(url, headers=headers, params=params)
     parsed_response = response.json()
     # raise errors if the API call was not successful, return status code from json
     if response.status_code != 200:
@@ -152,8 +155,10 @@ final_df["category"] = final_df["category"].apply(unnest_json)
 final_df["audience"] = final_df["audience"].apply(unnest_json)
 
 # Transform category and audience to dummies
-category_dummies = pd.get_dummies(final_df['category'].explode(), prefix="category", prefix_sep=".")
-audience_dummies = pd.get_dummies(final_df['audience'].explode(), prefix="audience", prefix_sep='.')
+category_dummies = pd.get_dummies(final_df['category'].explode(), prefix="category", prefix_sep=".", dtype=int)
+category_dummies = category_dummies.groupby(category_dummies.index).agg("sum")
+audience_dummies = pd.get_dummies(final_df['audience'].explode(), prefix="audience", prefix_sep='.', dtype=int)
+audience_dummies = audience_dummies.groupby(audience_dummies.index).agg("sum")
 event_df = final_df.join(category_dummies)
 event_df = event_df.join(audience_dummies)
 
@@ -164,11 +169,17 @@ for col in event_df.columns:
     new_col = re.sub(r"[\s]+", "_", new_col)
     event_df.rename(columns={col:new_col.lower()}, inplace=True)
 
+# Remove description column -- FUTURE CHANGES: parse description column with beautifulsoup
+event_df.drop(columns=["description"], inplace=True)
+
+# Rename `id` column to `event_id` for future joining
+event_df.rename(columns={'id':'event_id'}, inplace=True)
+
 # create filenames
 filename = create_file_name("events", years=years, short = args.short_file_name)
 
 # save events to csv
-event_df.to_csv(filename, index=True, sep=";")
+event_df.to_csv(filename, index=False, sep=";")
 
 # make the "id" column of final_df into a string that has each element 
 # of the list separated by a comma and no spaces
@@ -178,6 +189,29 @@ if final_df is not None and not final_df.empty:
 # call function to query event registrations using list of event ids
 event_registrations = query_event_registrations(event_ids)
 
+# determine university affiliation
+def search_answers_for(entry):
+
+    # universityAffiliation
+    university_affiliation = str(np.nan)
+    qids = [35293,24884,24864,66610,70422]
+    for item in entry:
+        if item["qid"] in qids:
+            university_affiliation = item["answer"]
+    
+    return university_affiliation
+
+event_registrations["universityAffiliation"] = event_registrations['answers'].apply(search_answers_for).str.strip().str.replace(" Student", repl="")
+
+# transfrom attendance column to bool
+event_registrations['attendance'] = event_registrations['attendance'].map({"-" : 0,
+                                                                               "no" : 0,
+                                                                               "yes" : 1})
+
+# parse dashes in relevant columns
+event_registrations['universityAffiliation'] = event_registrations["universityAffiliation"].str.replace("-", "unregistered")
+
+# write csv
 if event_registrations is not None and not event_registrations.empty:
     # create filenames
     filename = create_file_name("event_registrations", years=years, short=args.short_file_name)
