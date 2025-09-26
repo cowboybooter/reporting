@@ -7,9 +7,18 @@ import pandas as pd
 # read source csv
 dates_deadlines = pd.read_csv("./data/dates-deadlines.csv")
 
+# dates from wayback machine
+archived_dates = pd.DataFrame(data=[("2024-01-08", "202302"),
+                                    ("2024-04-01", "202303"),
+                                    ("2024-06-23", "202304")],
+                              columns=["classes_begin", "term"])
+
 # filter for undergraduate academic term
 undergraduate = dates_deadlines[dates_deadlines["Student Level"].str.lower().str.contains("undergraduate") & dates_deadlines["Deadline"].str.lower().str.contains("classes begin")].reset_index()
 undergraduate = undergraduate[["Date Start", "Term"]].rename(columns = {"Date Start" : "classes_begin", "Term" : "term"})
+
+# concat
+undergraduate = pd.concat([archived_dates, undergraduate])
 
 # parse term
 def decode_term(entry):

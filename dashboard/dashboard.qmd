@@ -3,25 +3,37 @@ title: "Reporting"
 author: "UO Data Services"
 format: 
     dashboard:
-        theme: default
+        theme: minty
         orientation: rows
         scrolling: true
         nav-buttons: none
 server: shiny
 ---
 
+```{python}
+
+# TODO: work on granularity, month, add categories by workshop (R, python, geospatial), attendance
+
+```
 
 ```{python}
 #| context: setup
+#| include: false
 
 from shiny import reactive
-from shiny.express import render, ui
+from shiny.express import render, ui, input
+
+import configparser
 
 import glob
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
+
+# Read the config file
+config = configparser.ConfigParser()
+config.read('../config.ini')
 
 # glob returns list of file paths in descenting order alphabetically
 drop_ins = pd.read_csv(glob.glob("../results/drop_ins_all*.csv")[0], sep = ";")
@@ -43,7 +55,7 @@ if "id" in events.columns:
 ```
 ```{python}
 #| context: setup
-first_reliable_date = pd.to_datetime('09-30-2024', utc = True)
+first_reliable_date = pd.to_datetime('01-01-2024', utc = True)
 
 # appointments
 appointments["toDate"] = pd.to_datetime(appointments["toDate"], utc = True)
@@ -94,52 +106,171 @@ event_registrations["term"] = event_registrations["start"].apply(calculate_term)
 ```{python}
 #| context: setup
 
+# TODO: @cowboybooter, change palette to color blind friendly
 # palette dict
 university_affiliation_palette = {"unregistered": "black", "Unaffiliated with UO": "gray", "Staff" : "burlywood", "Graduate" : "yellow", "Faculty" : "chartreuse", "Undergraduate" : "forestgreen", "Postdoctorate" : "goldenrod", "Other" : "goldenrod"}
 ```
-# Totals
 
-Scheduled Consultations and Events
+## {.sidebar}
 
 ```{python}
+# ui sidebar
+
+# TODO: @cowboybooter, separate student workers and prostaff
+consultants_staff = list(config["Staff"].values())
+consultants_students = list(config["Students"].values())
+consultants = consultants_staff.copy()
+consultants.extend(consultants_students)
+
+consultants_staff = list(filter(None, consultants_staff))
+consultants_students = list(filter(None, consultants_students))
+consultants = list(filter(None, consultants))
+
+ui.input_date_range(id = "daterange", label = "Date Range", start=first_reliable_date)
+ui.input_checkbox_group("selected_staff", "Staff", consultants_staff, selected = consultants_staff)
+ui.input_checkbox_group("selected_students", "Students", consultants_students, selected = consultants_students)
+
+
+```
+
+```{python}
+# filter data
+@reactive.calc
+def select_consultants():
+    selected_consultants = list(input.selected_staff())
+    selected_consultants.extend(list(input.selected_students()))
+    return selected_consultants
+
+@reactive.calc
+def filtered_appointments():
+    # time filter
+    start = pd.to_datetime(input.daterange()[0], utc = True)
+    end = pd.to_datetime(input.daterange()[1], utc = True)
+    data = appointments[appointments["fromDate"].between(start, end, inclusive='both')]
+    # consultant filter
+    data = data[data["consultantName"].isin(select_consultants())]
+    return data
+
+@reactive.calc
+def filtered_event_registrations():
+    # time filter
+    start = pd.to_datetime(input.daterange()[0], utc = True)
+    end = pd.to_datetime(input.daterange()[1], utc = True)
+    data = event_registrations[event_registrations["start"].between(start, end, inclusive="both")]
+    # consultant filter
+    if list(select_consultants()).sort() == consultants.sort():
+        return data
+    else:
+        events_filtered = pd.DataFrame()
+        for name in selected_consultants:
+            _events_filtered = events[["title", "start"]][events["presenter"].str.contains(name, case = False, na = False)]
+            events_filtered = pd.concat([events_filtered, _events_filtered]).dropna().drop_duplicates()
+        data = data.merge(events_filtered, how = "right", on = ["start", "title"]).drop_duplicates()
+        return data
+
+@reactive.calc
+def filtered_drop_ins():
+    # time filter
+    start = pd.to_datetime(input.daterange()[0], utc = True)
+    end = pd.to_datetime(input.daterange()[1], utc = True)
+    data = drop_ins[drop_ins["submissionDate"].between(start, end, inclusive="both")]
+    # consultant filters
+    instance_ids = pd.Series()
+    for name in select_consultants():
+        _instance_ids = data["instanceId"][data["consultantName"].str.contains(name[0:5], case = False, na=False)].dropna()
+        instance_ids = pd.concat([instance_ids, _instance_ids]).drop_duplicates()
+    return data[data["instanceId"].isin(instance_ids)]
+        
+```
+
+# Consults
+```{python}
+#| content: valuebox
+#| title: Unique Individuals Reached
+#| icon: person-fill
+#| color: dark
+
 @render.text
 def unique_clients_reached():
-    count = pd.concat([appointments["email"],event_registrations["email"]]).nunique()
-    return f"Since {first_reliable_date.strftime('%Y-%m-%d')}, the Data Services section of the University of Oregon Knight Library has reached about {count} individuals through scheduled consults and events."
+    count = pd.concat([filtered_appointments()["email"],filtered_event_registrations()["email"]]).nunique()
+    return f"{count}"
 ```
+
+## Row
 ```{python}
+#| content: valuebox
+#| title: Scheduled Consults
+#| color: primary
+
 @render.plot
 def appointments_term_plot():
-    ax = sns.histplot(data = appointments, x = "term")
-    return ax, plt.xlabel("Academic Term"), plt.bar_label(ax.containers[0]), plt.title("Scheduled Consults")
+    df = filtered_appointments()
+    ax = sns.histplot(data = df, x = "term")
+    plt.xlabel("Academic Term")
+    plt.bar_label(ax.containers[0])
+    plt.tick_params(axis='x', labelrotation=90)
+    return ax
 ```
 
 ```{python}
-@render.plot
-def events_term_plot():
-    ax = sns.histplot(data = event_registrations[event_registrations["booking_id"].notna()], x = "term")
-    return ax, plt.xlabel("Academic Term"), plt.bar_label(ax.containers[0]), plt.title("Event Registrations")
-```
-
-```{python}
-@render.plot
-def drop_ins_term_plot():
-    ax = sns.histplot(data = drop_ins, x = "term")
-    return ax, plt.xlabel("Academic Term"), plt.bar_label(ax.containers[0]), plt.title("Drop In Consults")
-```
-
-# By University Affiliation 
-
-```{python}
+#| content: valuebox
+#| title: Scheduled Consults by University Affiliation
+#| color: primary
 @render.plot
 def ua_appointments():
-    ax = sns.countplot(appointments, x = "term",hue = "universityAffiliation", palette=university_affiliation_palette)
-    return ax, plt.bar_label(ax.containers[0]),  plt.bar_label(ax.containers[1]), plt.bar_label(ax.containers[2]), plt.bar_label(ax.containers[3]), plt.bar_label(ax.containers[4]), plt.xlabel("Academic Term"), plt.title("Appointments by University Affiliation")
+    df = filtered_appointments()
+    ax = sns.countplot(df, x = "term",hue = "universityAffiliation", palette=university_affiliation_palette)
+    plt.xlabel("Academic Term")
+    plt.tick_params(axis='x', labelrotation=90)
+    for container in ax.containers:
+        plt.bar_label(container)
+    return ax
 ```
 
+## Row
 ```{python}
+#| content: valuebox
+#| title: Drop In Consults
+#| color: primary
+@render.plot
+def drop_ins_term_plot():
+    df = filtered_drop_ins()
+    ax = sns.histplot(data = df, x = "term")
+    plt.xlabel("Academic Term"), plt.bar_label(ax.containers[0])
+    plt.tick_params(axis='x', labelrotation=90)
+    return ax
+```
+
+# Event Registrations
+
+## Row
+```{python}
+#| content: valuebox
+#| title: Event Registrations
+#| color: primary
+
+@render.plot
+def events_term_plot():
+    df = filtered_event_registrations()
+    ax = sns.histplot(data = df[df["booking_id"].notna()], x = "term")
+    plt.xlabel("Academic Term")
+    plt.bar_label(ax.containers[0])
+    plt.tick_params(axis='x', labelrotation=90)
+    return ax
+```
+
+## Row
+```{python}
+#| content: valuebox
+#| title: Event Registrations by University Affiliation
+#| color: primary
 @render.plot
 def ua_event_reg():
-    ax = sns.countplot(event_registrations[event_registrations["booking_id"].notna()], x = "term",hue = "universityAffiliation", palette=university_affiliation_palette)
-    return ax, plt.bar_label(ax.containers[0]),  plt.bar_label(ax.containers[1]), plt.bar_label(ax.containers[2]), plt.bar_label(ax.containers[3]), plt.bar_label(ax.containers[4]), plt.bar_label(ax.containers[5]),plt.bar_label(ax.containers[6]), plt.xlabel("Academic Term"), plt.title("Event Registrations by University Affiliation")
+    df = filtered_event_registrations()
+    ax = sns.countplot(df[df["booking_id"].notna()], x = "term",hue = "universityAffiliation", palette=university_affiliation_palette)
+    plt.xlabel("Academic Term")
+    plt.tick_params(axis='x', labelrotation=90)
+    for container in ax.containers:
+        plt.bar_label(container)
+    return ax
 ```
