@@ -5,6 +5,7 @@ import numpy as np
 import time
 import calendar
 import re
+import json
 from utilities import get_token, create_file_name, command_line_flags
 
 # Set up command line flags
@@ -136,6 +137,9 @@ def unnest_json(entry, key = 'name'):
     # print(f"result is {result}")
     return result
 
+def calc_json(entry):
+    return json.loads(entry)
+
 # Call function that uses access token for every year since 2019 and multiple user_ids
 #_ids = json.loads(config['Appointments']['stats_consulting_user_ids'])
 years = [2023, 2024, 2025]
@@ -168,6 +172,24 @@ for col in event_df.columns:
     new_col = re.sub("&", "", new_col)
     new_col = re.sub(r"[\s]+", "_", new_col)
     event_df.rename(columns={col:new_col.lower()}, inplace=True)
+
+# calculate parent_id 
+parent_id_dict = {}
+for i in range(len(event_df.index)):
+    event_id = event_df["id"].iloc[i]
+    future_dates = event_df["future_dates"].iloc[i]
+    if event_id not in parent_id_dict.keys():
+        if len(future_dates) > 0:
+            for j in range(len(future_dates)):
+                print(future_dates[j])
+                parent_id_dict[future_dates[j]["event_id"]] = event_id
+        parent_id_dict[event_id] = event_id
+
+def calc_parent_id(entry, parent_id_dict = parent_id_dict):
+    return parent_id_dict[entry]
+
+event_df["parent_id"] = event_df["id"].apply(calc_parent_id)
+
 
 # Remove description column -- FUTURE CHANGES: parse description column with beautifulsoup
 event_df.drop(columns=["description"], inplace=True)
