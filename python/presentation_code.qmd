@@ -214,9 +214,17 @@ Known:
 - universityAffiliation
 - term
 
+## Split-Groupby-Combine
 ```{python}
-df = data[["universityAffiliation", "term"]]
-ax = sns.countplot(df, x = "term", hue = "universityAffiliation", palette = sns.color_palette("colorblind"))
+df = data[["universityAffiliation", "term"]].copy()
+df["count"] = np.ones(len(df.index))
+
+aggregated_data = df.groupby(by = ["term","universityAffiliation"]).agg("count").reset_index()
+```
+
+## Visualization
+```{python}
+ax = sns.barplot(aggregated_data, x = "term", y = "count", hue = "universityAffiliation", palette = sns.color_palette("colorblind"))
 plt.xlabel("Academic Term")
 plt.tick_params(axis='x', labelrotation=90)
 sns.move_legend(ax, "upper left", bbox_to_anchor=(1, 1))
