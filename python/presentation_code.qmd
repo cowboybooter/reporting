@@ -216,7 +216,7 @@ Known:
 - universityAffiliation
 - term
 
-## Split-Groupby-Combine
+## Split-Apply-Combine
 ```{python}
 df = data[["universityAffiliation", "term"]].copy()
 df["count"] = np.ones(len(df.index))
@@ -226,7 +226,7 @@ aggregated_data = df.groupby(by = ["term","universityAffiliation"]).agg("count")
 
 ## Visualization
 ```{python}
-ax = sns.barplot(aggregated_data, x = "term", y = "count", hue = "universityAffiliation", palette = sns.color_palette("colorblind"))
+ax = sns.barplot(aggregated_data, x = "term", y = "count", hue = "universityAffiliation", hue_order = ["Undergraduate", "Graduate", "Other", "Faculty", "Staff", "-"], palette = sns.color_palette("colorblind"))
 plt.xlabel("Academic Term")
 plt.tick_params(axis='x', labelrotation=90)
 sns.move_legend(ax, "upper left", bbox_to_anchor=(1, 1))
