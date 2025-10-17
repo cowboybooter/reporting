@@ -11,6 +11,7 @@ jypter: python3
 
 import pandas as pd
 import numpy as np
+import matplotlib.pyplot as plt
 import seaborn as sns
 
 import requests
@@ -28,14 +29,32 @@ config.read('../config.ini')
 #| context: setup
 
 data = pd.read_csv("../results/presentation_data.csv", sep = ";")
-data = data[['fromDate', 'toDate', 'userId', 'q36388', 'q36389', 'q36390', 'q37260', 'q36391', 'q36392', 'q28481', 'q28482', 'q28483', 'q28484', 'q28485']]
+data = data[['fromDate', 'toDate', 'userId', 'q36388', 'q36389', 'q36390', 'q37260', 'q36391', 'q36392', 'q28481', 'q28483', 'q28484', 'q28485']]
 
 # Convert userIds to staff names
 consultant_dict = dict(config['Staff']).copy()
 consultant_dict.update(dict(config['Students']))
 
-data["consultantName"] = data["userId"].map(consultant_dict)
+data["consultantName"] = data["userId"].astype(str).map(consultant_dict)
 data = data.drop(columns = ["userId"])
+```
+
+```{python}
+#| context: setup
+academic_calendar = pd.read_csv("../data/undergraduate_term_calendar.csv")
+
+academic_calendar["classes_begin"] = pd.to_datetime(academic_calendar["classes_begin"], utc = True)
+academic_calendar["end"] = pd.to_datetime(pd.concat([academic_calendar["classes_begin"].iloc[1:], pd.Series([pd.to_datetime(np.nan)])], ignore_index=True) - pd.Timedelta("1d"), utc = True)
+
+def calculate_term(entry):
+    """ entry must be pd.Datetime"""
+    term_index = academic_calendar[(academic_calendar["classes_begin"] <= entry) & (academic_calendar["end"] > entry)]["term"].first_valid_index()
+    term = academic_calendar["term"].get(term_index)
+    return term
+
+data["fromDate"] = pd.to_datetime(data["fromDate"], utc = True)
+data["term"] = data["fromDate"].apply(calculate_term)
+data = data[data["term"].notna()]
 ```
 
 # Problem: Column Headers are not human readable
@@ -52,7 +71,7 @@ data
 ```
 
 
-# API Call: Appointment Questions
+## API Call: Appointment Questions
 
 Known:
 - key containged in configuration files
@@ -84,13 +103,15 @@ for question_id in question_ids:
     response = requests.get(url, headers=header, params=params)
 
     # store responses
-    responses.append(response.text) # .json()
+    responses.append(response.json()) # JSON
 
     # delay to avoid API rate limit
     time.sleep(2)
 ```
 
-# Parse Response: JSON
+## Parse Response 
+
+### JSON
 
 Known:
 - Response format is JSON
@@ -99,23 +120,106 @@ Packages:
 - JSON
 
 ```{python}
-responses[0]
+response.text
 ```
 
 ```{python}
 for r in response:
-    print(json.loads(r))
+    print(r)
 ```
-
-Notice,
-- fields are id, label, type, and options
-
 
 In this case, 
 - the each response contains one result
 - multiple question IDs map to same information
 
+Notice,
+- fields are id, label, type, required, and options
+- id is the question id
+- label is the question itself
+- type: radio, string
+- required: bool
+- options - only included for radio questions
+
 ```{python}
 a = responses[0][0]
+```
 
+
+### Wrangle 
+
+Need to determine what questions map together.
+- need column name
+- need to know duplicates
+
+```{python}
+# initialize storage
+mapping = {}
+duplicates = {}
+
+for i in range(len(responses)):
+    # information needed for sorting
+    qid = responses[i][0]["id"]
+    label = responses[i][0]["label"]
+
+    # logic table
+    logic_table = {
+            ("Are you" in label) : "universityAffiliation",
+            ("UO ID" in label) : "consulteeID",
+            ("descri" in label) : "description",
+            (label == "Would you like to meet in person or via Zoom?") : "inPerson",
+            (label == "Department, course number or lab") : "courseOrDept",
+            ("announcements" in label) : "subscribed",
+            }
+
+    # column name
+    column_name = logic_table[True]
+
+    # store
+    mapping["q" + str(qid)] = column_name
+
+    # check if duplicate
+    if column_name in duplicates.keys():
+        duplicates[column_name]["qids"].append("q"+str(qid))
+        duplicates[column_name]["count"] += 1
+    elif column_name not in duplicates.keys():
+        duplicates[column_name] = {"count" : 1, "qids" : ["q"+str(qid)]}
+
+```
+
+We now have,
+- mapping: a dict that contains qids as keys and column names as values
+    - { qid : column_name }
+- duplicates: a dict that contains column_names as keys and values of dicts of count and duplicate qids formatted with leading q
+    - { column_name : {"count" : count, "qids" : [qids]}}
+
+```{python}
+# concatenate duplicate columns
+for column_name in duplicates.keys():
+    if duplicates[column_name]["count"] > 1:
+
+        # creates new column column_name and uses pd.Series.str.cat() to concatenate columns together
+        data[column_name] = data[duplicates[column_name]["qids"][0]].str.cat(others=data[duplicates[column_name]["qids"][1:]], na_rep = "")
+
+        # drop old columns
+        data = data.drop(columns = duplicates[column_name]["qids"])
+
+# rename remaining columns
+data = data.rename(columns=mapping, errors = "ignore")
+
+```
+
+# Question: Who are Data Services reaching by appointment?
+
+Known:
+- universityAffiliation
+- term
+
+```{python}
+df = data[["universityAffiliation", "term"]]
+ax = sns.countplot(df, x = "term", hue = "universityAffiliation", palette = sns.color_palette("colorblind"))
+plt.xlabel("Academic Term")
+plt.tick_params(axis='x', labelrotation=90)
+sns.move_legend(ax, "upper left", bbox_to_anchor=(1, 1))
+for container in ax.containers:
+    plt.bar_label(container)
 ```
