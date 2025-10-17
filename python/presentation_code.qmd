@@ -102,6 +102,8 @@ for question_id in question_ids:
 
     response = requests.get(url, headers=header, params=params)
 
+    # TODO: WRITE HTTP STATUS CHECKING
+
     # store responses
     responses.append(response.json()) # JSON
 
