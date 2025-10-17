@@ -136,6 +136,9 @@ for year in years:
     if year_results is not None and not year_results.empty:
         full_results = pd.concat([full_results, year_results], ignore_index=False)
 
+# Data for Presentation
+full_results.to_csv("results/presentation_data.csv", index=True, sep=";")
+
 # Get question mappings for all questions in the results
 question_ids = full_results.columns[full_results.columns.str.startswith('q')]
 question_ids = question_ids.str.lstrip('q')

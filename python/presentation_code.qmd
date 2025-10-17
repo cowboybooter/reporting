@@ -1,0 +1,121 @@
+---
+title: "presentation code"
+author: "Calista Gerard"
+jypter: python3
+---
+
+# Set up 
+
+```{python}
+#| context: setup
+
+import pandas as pd
+import numpy as np
+import seaborn as sns
+
+import requests
+import configparser
+import time
+import json
+
+from utilities import get_token
+
+config = configparser.ConfigParser()
+config.read('../config.ini')
+```
+
+```{python}
+#| context: setup
+
+data = pd.read_csv("../results/presentation_data.csv", sep = ";")
+data = data[['fromDate', 'toDate', 'userId', 'q36388', 'q36389', 'q36390', 'q37260', 'q36391', 'q36392', 'q28481', 'q28482', 'q28483', 'q28484', 'q28485']]
+
+# Convert userIds to staff names
+consultant_dict = dict(config['Staff']).copy()
+consultant_dict.update(dict(config['Students']))
+
+data["consultantName"] = data["userId"].map(consultant_dict)
+data = data.drop(columns = ["userId"])
+```
+
+# Problem: Column Headers are not human readable
+
+```{python}
+data.columns
+```
+
+```{python}
+question_ids = data.columns[data.columns.str.startswith('q')]
+question_ids = question_ids.str.lstrip('q')
+print(question_ids)
+data
+```
+
+
+# API Call: Appointment Questions
+
+Known:
+- key containged in configuration files
+- documentation of request format and contents
+
+Packages:
+- requests
+- time
+
+```{python}
+
+access_token = get_token(config) # function defined in utilities
+responses = [] # intializaing storage
+
+# header
+header = {
+    "Authorization": f"Bearer {access_token}"
+}
+
+for question_id in question_ids:
+    # url
+    url = config['Appointments']['questions_url'] + question_id
+
+    # params
+    params = {
+        'id': question_id
+    }
+
+    response = requests.get(url, headers=header, params=params)
+
+    # store responses
+    responses.append(response.text) # .json()
+
+    # delay to avoid API rate limit
+    time.sleep(2)
+```
+
+# Parse Response: JSON
+
+Known:
+- Response format is JSON
+
+Packages:
+- JSON
+
+```{python}
+responses[0]
+```
+
+```{python}
+for r in response:
+    print(json.loads(r))
+```
+
+Notice,
+- fields are id, label, type, and options
+
+
+In this case, 
+- the each response contains one result
+- multiple question IDs map to same information
+
+```{python}
+a = responses[0][0]
+
+```
