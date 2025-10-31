@@ -1,11 +1,5 @@
 # ignore config files
-config*
-config.ini
 config.yml
-
-# ignore all the files in the results folder but keep the folder itself
-results/*
-!results/.gitkeep
 
 # ignore all files in the data folder but keep the folder itself
 data/*
