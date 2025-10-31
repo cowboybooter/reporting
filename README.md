@@ -13,7 +13,9 @@ reporting
   |
   ---------- python
   |
-  ---------- data 
+  ---------- data
+  |
+  ---------- dashboard
   |
   ---------- tests
   |
@@ -49,4 +51,11 @@ If you are using a MAC/Linux machine, run the following command to execute all s
 
 ```{bash}
 source run-scripts.sh
+```
+## Launching Dashboard
+
+To launch the quarto dashboard, run the following command then open brower to associated local port from the top level of the directory.
+
+```{bash}
+quarto preview dashboard/dashboard.qmd
 ```
