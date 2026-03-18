@@ -74,7 +74,7 @@ data
 ## API Call: Appointment Questions
 
 Known:
-- key containged in configuration files
+- key contained in configuration files
 - documentation of request format and contents
 
 Packages:
@@ -84,7 +84,7 @@ Packages:
 ```{python}
 
 access_token = get_token(config) # function defined in utilities
-responses = [] # intializaing storage
+responses = [] # initializing storage
 
 # header
 header = {
